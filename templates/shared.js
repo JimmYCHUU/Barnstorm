@@ -5,13 +5,15 @@ window.__ready = false;
 
 // Place <img> inside its stage so the focus point (0-100 %) stays in view at the given zoom.
 // Blur boxes are stored in % of the natural image, so they follow any crop.
-// Where a photo of nw x nh goes in a W x H stage: cover (focus + zoom) or contain (the whole photo, in the middle).
+// Where a photo of nw x nh goes in a W x H stage: cover (focus + zoom) or contain (the whole photo, in the middle, or at the bottom
+// with anchor: 'bottom').
 window.fitPhoto = function (nw, nh, W, H, photo) {
   const contain = photo.fit === 'contain';
   const s = contain ? Math.min(W / nw, H / nh) : Math.max(W / nw, H / nh) * Math.max(1, photo.zoom || 1);
   const dw = nw * s, dh = nh * s;
   const fx = photo.focus ? photo.focus.x : 50, fy = photo.focus ? photo.focus.y : 50;
-  return { contain, dw, dh, left: contain ? (W - dw) / 2 : -(dw - W) * fx / 100, top: contain ? (H - dh) / 2 : -(dh - H) * fy / 100 };
+  const top = !contain ? -(dh - H) * fy / 100 : photo.anchor === 'bottom' ? H - dh : (H - dh) / 2;
+  return { contain, dw, dh, left: contain ? (W - dw) / 2 : -(dw - W) * fx / 100, top };
 };
 
 // How busy part of the picture is: the mean change in brightness between neighbouring pixels inside r = {x, y, w, h}, with the

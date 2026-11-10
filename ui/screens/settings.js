@@ -35,7 +35,8 @@ function connections(el, s, conn, view) {
     <p class="hint" style="max-width:820px">Auction photos are often only 640 px wide and look soft on a card. With a Gemini API key, Barnstorm sends each photo narrower than ${conn.photos.belowWidth} px to Google's Gemini and gets back a sharper ${esc(conn.photos.imageSize)} version, for about US$0.05 a photo. The car must come back exactly as it is, so every sharpened photo is flagged for you to compare with the original before stamping, and “Use the original” puts it back. Watermarks and blurred plates are left as they are. Get a key at aistudio.google.com/apikey. It is saved only on this PC, never in the project folder.</p>
     <div class="row"><input type="password" id="gk" autocomplete="off" placeholder="${conn.gemini ? '•••• saved' : 'AIza…'}" style="max-width:360px">
       <button class="primary" id="savegk">Save key</button>${conn.gemini ? '<button class="danger" id="cleargk">Remove key</button>' : ''}</div>
-    <label class="inline" style="margin-top:12px"><input type="checkbox" id="gauto" ${conn.photos.sharpen === 'auto' ? 'checked' : ''}> Sharpen soft photos automatically when a post is built. Untick to sharpen only when you press Sharpen in the studio.</label>`;
+    <label class="inline" style="margin-top:12px"><input type="checkbox" id="gauto" ${conn.photos.sharpen === 'auto' ? 'checked' : ''}> Sharpen soft photos automatically when a post is built. Untick to sharpen only when you press Sharpen in the studio.</label>
+    <label class="inline" style="margin-top:8px"><input type="checkbox" id="gextend" ${conn.photos.extend !== 'off' ? 'checked' : ''}> Instagram: have Gemini draw the hall's wall and floor around each lot photo, so the car sits in the middle (about US$0.05 a photo, once). The car itself is always the original photo.</label>`;
   $$('[data-save]', el).forEach((b) => (b.onclick = async () => {
     const row = b.closest('tr'), v = Object.fromEntries($$('input', row).map((i) => [i.name, i.value]));
     if (await save(() => api('PUT', '/api/connections/meta', { market: b.dataset.save, ...v, graphVersion: $('#gv', el).value }))) render(view);
@@ -48,6 +49,7 @@ function connections(el, s, conn, view) {
   const cg = $('#cleargk', el);
   if (cg) cg.onclick = async () => { if (await save(() => api('PUT', '/api/connections/gemini', { clear: true }), 'Gemini key removed.')) render(view); };
   $('#gauto', el).onchange = (e) => save(() => api('PUT', '/api/settings/photos', { sharpen: e.target.checked ? 'auto' : 'off' }));
+  $('#gextend', el).onchange = (e) => save(() => api('PUT', '/api/settings/photos', { extend: e.target.checked ? 'auto' : 'off' }));
 }
 
 // Rotation: which categories and themes each Page draws from, when each was last posted, and the category order.

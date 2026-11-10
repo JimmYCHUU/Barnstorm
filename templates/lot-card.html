@@ -48,8 +48,17 @@
   .ig .tag small{font-size:24px}
   .ig .tag svg{width:34px;height:34px}
   .ig .when{font-size:29px}
+  /* Instagram with the wall carried on above the photo (fill.js): the photo sits on the bar as on Facebook, the hook on it */
+  .photo .fill{position:absolute;left:0;top:0;width:1080px;height:1200px;filter:var(--lift)}   /* the same lift as the photo, so no line shows */
+  .filled img.car{-webkit-mask-image:linear-gradient(#0000,#000 16px);mask-image:linear-gradient(#0000,#000 16px)}   /* the photo's top edge melts into the fill */
+  .ig .filled .hook{bottom:32px}
+  /* Instagram with the hall drawn by Gemini (lib/extend.js): its 4:5 canvas is 75 px taller than the photo area at each end, and the
+     photo sits in the middle of it, both edges melting into the drawn hall */
+  .photo .hall{top:-75px;height:1350px}
+  .hall-drawn img.car{-webkit-mask-image:linear-gradient(#0000,#000 24px,#000 calc(100% - 24px),#0000);mask-image:linear-gradient(#0000,#000 24px,#000 calc(100% - 24px),#0000)}
 </style>
 <script src="shared.js"></script>
+<script src="fill.js"></script>
 </head>
 <body>
 <div class="card" id="card"></div>
@@ -71,7 +80,45 @@
     return spots.find((s) => s.busy <= 1.5) || spots.reduce((a, b) => (b.busy < a.busy ? b : a));
   }
 
-  // card = {market:{logo,brand,lang}, side?:'left'|'right', photo:{src,focus,zoom,blur,fit}, slots:{hook,model,km,grade,pill,pillTone}}
+  // Instagram: the whole photo on the bar, with the space above filled with more of the hall's own wall (Jim, 2 Nov 2026: "expand
+  // the background with the pixels around it. intelligent fill"). A photo with an auction label touching its top edge keeps
+  // Carbarn navy bands, the photo in the middle, as the fill would draw the label on up the picture. A fill worked out before
+  // (photo.fillSrc) is reused; a new one is left in window.__fill for the renderer to keep. With a hall Gemini drew around the photo
+  // (photo.hallSrc), the photo goes in the middle instead, so the car sits in the middle of the picture.
+  async function instagramPhoto(el, stage, img, photo) {
+    await new Promise((r) => (img.complete && img.naturalWidth ? r() : (img.onload = img.onerror = r)));
+    const whole = (anchor) => window.fitPhoto(img.naturalWidth || 1, img.naturalHeight || 1, 1080, 1200, { ...photo, fit: 'contain', anchor });
+    const label = img.naturalWidth && window.labelAtTop(img, whole('bottom'));
+    // Gemini's hall (above and below), the car in the middle
+    if (photo.hallSrc && !label) {
+      const placed = await window.placePhoto(stage, { ...photo, fit: 'contain' });
+      const hall = Object.assign(new Image(), { src: photo.hallSrc, className: 'fill hall' });
+      await new Promise((r) => (hall.onload = hall.onerror = r));
+      el.querySelector('.photo').prepend(hall);
+      el.classList.add('hall-drawn');
+      return { ...placed, filled: false, hall: true };
+    }
+    const fill = img.naturalWidth && !photo.noFill && !label;
+    const placed = await window.placePhoto(stage, { ...photo, fit: 'contain', anchor: fill ? 'bottom' : undefined });
+    if (!fill) return { ...placed, filled: false };
+    let back;
+    if (photo.fillSrc) {
+      back = Object.assign(new Image(), { src: photo.fillSrc });
+      await new Promise((r) => (back.onload = back.onerror = r));
+    } else {
+      const at = whole('bottom');
+      const boxes = (photo.blur || []).map((b) => ({ x: at.left + b.x / 100 * at.dw, y: at.top + b.y / 100 * at.dh, w: b.w / 100 * at.dw, h: b.h / 100 * at.dh,
+        pts: b.pts?.map((p) => ({ x: at.left + p.x / 100 * at.dw, y: at.top + p.y / 100 * at.dh })) }));
+      back = window.fillAround(img, at, 1080, 1200, boxes);
+      window.__fill = back.toDataURL('image/png');
+    }
+    back.className = 'fill';
+    el.querySelector('.photo').prepend(back);
+    el.classList.add('filled');
+    return { ...placed, filled: true };
+  }
+
+  // card = {market:{logo,brand,lang}, side?:'left'|'right', photo:{src,focus,zoom,blur,fit,fillSrc?}, slots:{hook,model,km,grade,pill,pillTone}}
   // feat stays on the card for the caption; it is not drawn.
   window.draw = async function (card) {
     const s = card.slots, e = window.esc;
@@ -94,7 +141,8 @@
           ${s.pill ? `<div class="when ${s.pillTone === 'stock' ? 'stock' : ''}" data-fit="when"><i></i>${e(s.pill)}</div>` : ''}
         </div>
       </div>`;
-    const placed = await window.placePhoto(document.getElementById('stage'), ig ? { ...card.photo, fit: 'contain' } : card.photo);
+    const stage = document.getElementById('stage');
+    const placed = ig ? await instagramPhoto(el, stage, el.querySelector('img.car'), card.photo) : await window.placePhoto(stage, card.photo);
     const spot = ['left', 'right'].includes(card.side) ? { side: card.side, low: false } : quietCorner(el.querySelector('img.car'), card.photo);
     el.classList.toggle('flip', spot.side === 'left');
     el.classList.toggle('low', spot.low);

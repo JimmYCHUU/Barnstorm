@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 process.env.CE_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-data-'));
+// Never the key saved on this PC: a test that wants one gets a test key (withGeminiKey).
+process.env.CE_SECRETS = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ce-sec-')), 'secrets.json');
 const { parseCategory } = await import('../lib/sources/carbarn.js');
 const { market } = await import('../lib/markets.js');
 const { buildPost, rebuildCard } = await import('../lib/build.js');
@@ -225,4 +227,26 @@ test('redraw: a post drawn with an earlier card design is drawn again whole, and
   assert.deepEqual([again.version, again.design, again.status], [post.version + 1, DESIGN, 'draft']);
   assert.match(again.reason, /card design/);
   assert.deepEqual(again.cards.map((c) => c.slots.hook), post.cards.map((c) => c.slots.hook));
+});
+
+test('hall: with a Gemini key every lot card asks once for its Instagram hall, and a failure leaves the plain fill and a note', () => withGeminiKey(async () => {
+  const d = deps(), asked = [];
+  d.extendPhoto = async (card) => { asked.push(card.facts.id); if (asked.length === 2) throw new Error('Over the rate limit.'); return { file: 'h.png' }; };
+  const post = await buildPost({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }, d);
+  assert.equal(asked.length, post.cards.length, 'one ask per card, before drawing');
+  const notes = post.flags.filter((f) => f.id === 'hall-failed');
+  assert.equal(notes.length, 1);
+  assert.match(notes[0].message, /could not draw the hall around card \d for Instagram \(the plain fill is used\)\. Over the rate limit\./);
+  asked.length = 0;
+  const next = await rebuildCard(post, notes[0].card, { slots: { hook: 'Tiny and mighty' } }, d);
+  assert.equal(asked.length, 1, 'an edit asks again only for its own card');
+  assert.ok(!next.flags.some((f) => f.id === 'hall-failed'), 'and its note goes once Gemini manages');
+}));
+
+test('hall: without a Gemini key nothing is asked', async () => {
+  const d = deps();
+  let asked = 0;
+  d.extendPhoto = async () => { asked++; return {}; };
+  await buildPost({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }, d);
+  assert.equal(asked, 0);
 });

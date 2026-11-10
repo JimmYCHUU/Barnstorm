@@ -25,6 +25,11 @@ around. If you find one broken, please report it (see below).
 - **Local only.** The page is served on `127.0.0.1`. Any request that changes something is
   refused when it comes from another website or origin. **Open folder** opens only folders inside
   `posts/`.
+- **Sends Gemini each Instagram lot photo once, plates blurred.** With a Gemini key and the hall
+  setting on, the photo goes to Google on a taller canvas so Gemini can draw the wall and floor
+  around it. Readable plates are blurred before it is sent, and nothing else goes with it.
+- **Fills Instagram pictures on this computer.** The wall carried on above a photo is copied from
+  the photo itself in Chrome; nothing is sent anywhere for it, and plates are blurred first.
 - **Keeps secrets out of this folder.** Page tokens, the Anthropic key and the Gemini key live in
   `%APPDATA%\CarbarnContentEngine\secrets.json` on this computer, never in the project, and never
   in a posting pack or a log.

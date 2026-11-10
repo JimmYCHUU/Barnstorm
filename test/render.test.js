@@ -56,12 +56,34 @@ test('render: reports a hook too long for its chip on the photo', async () => {
   }
 });
 
-test('render: Facebook fills the photo area as the template does; Instagram shows the whole photo in the middle, never zoomed in', async () => {
+test('render: Facebook fills the photo area as the template does; Instagram shows the whole photo on the bar with the wall filled in above, never zoomed in', async () => {
   const sq = await renderCard({ ...jimny(), format: 'square' }, path.join(out, 'same-square.png'));
   assert.deepEqual(sq.drawn, { left: -60, top: 0, width: 1200, height: 900 });
-  const ig = await renderCard({ ...jimny(), format: 'ig' }, path.join(out, 'same-ig.png'));
+  const fill = { file: path.join(out, 'jimny.fill.png'), ready: false };
+  const ig = await renderCard({ ...jimny(), format: 'ig', photo: { ...jimny().photo, fill } }, path.join(out, 'same-ig.png'));
   assert.deepEqual(ig.photo, { w: 1024, h: 768 });
-  assert.deepEqual(ig.drawn, { left: 0, top: 195, width: 1080, height: 810 }, 'equal blurred bands of 195 px above and below');
+  assert.deepEqual([ig.filled, ig.drawn], [true, { left: 0, top: 390, width: 1080, height: 810 }]);
+  assert.ok(fs.existsSync(fill.file), 'the fill is kept beside the photo');
+  const again = await renderCard({ ...jimny(), format: 'ig', photo: { ...jimny().photo, fill: { ...fill, ready: true } } }, path.join(out, 'same-ig2.png'));
+  assert.equal(again.filled, true, 'and reused the next time');
+});
+
+test('render: a photo with an auction label touching its top edge keeps navy bands on Instagram, the photo in the middle', async () => {
+  const { chromium } = await import('playwright-core');
+  const { browserPath } = await import('../lib/render.js');
+  const b = await chromium.launch({ executablePath: browserPath(), headless: true });
+  try {
+    const page = await b.newPage();
+    const url = await page.evaluate(() => {   // a grey hall with a black label box in its top right corner, like JU Aichi's
+      const c = Object.assign(document.createElement('canvas'), { width: 1024, height: 768 }), g = c.getContext('2d');
+      g.fillStyle = '#b8bec6'; g.fillRect(0, 0, 1024, 768); g.fillStyle = '#0a0a0a'; g.fillRect(880, 0, 144, 96);
+      return c.toDataURL('image/png');
+    });
+    const f = path.join(out, 'label.png');
+    fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64'));
+    const r = await renderCard({ ...jimny(), format: 'ig', photo: { file: f, focus: { x: 50, y: 58 }, zoom: 1, blur: [] } }, path.join(out, 'label-ig.png'));
+    assert.deepEqual([r.filled, r.drawn], [false, { left: 0, top: 195, width: 1080, height: 810 }]);
+  } finally { await b.close(); }
 });
 
 test('render: "show the whole photo" puts the whole of it in the middle on Facebook too', async () => {
@@ -69,7 +91,7 @@ test('render: "show the whole photo" puts the whole of it in the middle on Faceb
   assert.deepEqual(r.drawn, { left: 0, top: 45, width: 1080, height: 810 });
 });
 
-test('render: the logo and the hook on Instagram sit in the bands, off the car and clear of a 4:5 trim; the green dot is not clipped', async () => {
+test('render: on Instagram the logo sits above the car and the hook on the photo, clear of a 4:5 trim; the green dot is not clipped', async () => {
   const { chromium } = await import('playwright-core');
   const { browserPath } = await import('../lib/render.js');
   const { pathToFileURL } = await import('node:url');
@@ -93,7 +115,8 @@ test('render: the logo and the hook on Instagram sit in the bands, off the car a
         assert.equal(await page.$eval('.photo', (e) => getComputedStyle(e).backgroundColor), 'rgb(6, 29, 51)', 'Carbarn navy bands');
         const car = await box('img.car'), logo = await box('.brand'), hook = await box('.hook'), model = await box('.model'), chips = await box('.tag');
         assert.ok(logo.top >= 45 && logo.bottom <= car.top, JSON.stringify({ logo, car }));
-        assert.ok(hook.top >= car.bottom && hook.bottom <= 1200, JSON.stringify({ hook, car }));
+        assert.ok(await page.$('.photo .fill'), 'the wall is filled in above the photo');
+        assert.ok(hook.top >= car.top && hook.bottom <= 1200, JSON.stringify({ hook, car }));
         assert.ok(model.top > 1200 && chips.bottom <= 1440 - 45, JSON.stringify({ model, chips }));
       }
       await page.close();
@@ -165,5 +188,32 @@ test('render: the logo takes the top corner away from detail (the car, an auctio
     const labels = await renderCard(card(await photo([0, 700], 80)), path.join(out, 's5.png'));   // auction labels in both top corners
     assert.deepEqual([labels.side, labels.low], ['right', true], 'below the labels when both top corners are busy');
     assert.equal((await renderCard(card(busyRight), path.join(out, 's6.png'))).low, false);
+  } finally { await b.close(); }
+});
+
+test('render: with a hall Gemini drew, Instagram puts the whole photo in the middle; a labelled photo never uses one', async () => {
+  const { chromium } = await import('playwright-core');
+  const { browserPath } = await import('../lib/render.js');
+  const b = await chromium.launch({ executablePath: browserPath(), headless: true });
+  const make = async (w, h, label) => {
+    const page = await b.newPage();
+    const url = await page.evaluate(([w, h, label]) => {
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d');
+      g.fillStyle = '#9aa3ad'; g.fillRect(0, 0, w, h);
+      if (label) { g.fillStyle = '#0a0a0a'; g.fillRect(w - 144, 0, 144, 96); }
+      return c.toDataURL('image/png');
+    }, [w, h, label]);
+    await page.close();
+    const f = path.join(out, `hall-${w}x${h}-${label ? 'l' : 'p'}.png`);
+    fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64'));
+    return f;
+  };
+  try {
+    const hall = await make(1088, 1360);
+    const r = await renderCard({ ...jimny(), format: 'ig', photo: { ...jimny().photo, hall } }, path.join(out, 'hall-ig.png'));
+    assert.deepEqual([r.hall, r.filled, r.drawn], [true, false, { left: 0, top: 195, width: 1080, height: 810 }]);
+    const labelled = await make(1024, 768, true);
+    const l = await renderCard({ ...jimny(), format: 'ig', photo: { file: labelled, focus: { x: 50, y: 58 }, zoom: 1, blur: [], hall } }, path.join(out, 'hall-l.png'));
+    assert.equal(l.hall, false);
   } finally { await b.close(); }
 });

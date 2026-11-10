@@ -160,3 +160,9 @@ test('qa: a photo sharpened by Gemini is flagged to compare with the original, a
   assert.match(f.find((x) => x.id === 'sharpened').message, /^Look at card 1 beside the original photo/);
   assert.match((await runQA(post({ cards: [card({ photo: { source: 'own', w: 640, h: 480 } })] })))[0].message, /Sharpen with Gemini/);
 });
+
+test('qa: an Instagram picture with a hall Gemini drew asks for a look', async () => {
+  const f = await runQA(post({ cards: [card({ render: { overflow: [], igHall: true } })] }));
+  assert.ok(f.some((x) => x.id === 'hall-drawn' && x.severity === 'warn' && /original photo/.test(x.message)));
+  assert.ok(!(await ids(post())).includes('hall-drawn'));
+});

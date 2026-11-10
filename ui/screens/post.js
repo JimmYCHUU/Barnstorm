@@ -84,7 +84,7 @@ function draw(view, post, measured = false) {
 
   $('#copycap', view).onclick = (e) => copyText(chosenCaption(post), e.currentTarget);
   const rd = $('#redraw', view);
-  if (rd) rd.onclick = () => act(view, 'Redrawing every picture with the new design…', () => api('POST', `/api/posts/${post.id}/redraw`));
+  if (rd) rd.onclick = () => act(view, 'Redrawing every picture with the new design. The first time, Gemini draws the Instagram backgrounds: up to a minute…', () => api('POST', `/api/posts/${post.id}/redraw`));
   $$('[data-fmt]', view).forEach((b) => (b.onclick = () => { ui.fmt = b.dataset.fmt; ui.blurDraft = null; draw(view, post); }));
   $$('[data-sel]', view).forEach((b) => (b.onclick = () => { ui.sel = Number(b.dataset.sel); ui.blurDraft = null; draw(view, post); }));
   $$('[data-tab]', view).forEach((b) => (b.onclick = () => { ui.tab = b.dataset.tab; draw(view, post); }));
@@ -233,7 +233,10 @@ function placement(c) {
   const ig = ui.fmt === 'ig', W = 1080, nw = c.photo.w, nh = c.photo.h;
   const st = STAGE[c.template], H = (ig ? st?.igH : st?.h) || (ig ? c.igStageH : c.stageH) || 736, contain = c.igfit === 'contain' || (ig && !!st?.igWhole);
   const s = contain ? Math.min(W / nw, H / nh) : Math.max(W / nw, H / nh) * Math.max(1, c.zoom || 1), dw = nw * s, dh = nh * s;
-  return { H, dw, dh, left: contain ? (W - dw) / 2 : -(dw - W) * (c.focus?.x ?? 50) / 100, top: contain ? (H - dh) / 2 : -(dh - H) * (c.focus?.y ?? 50) / 100 };
+  // On Instagram a filled card has its photo on the bar, with the wall carried on above it; otherwise it sits in the middle.
+  const bottom = ig && st?.igWhole && c.render?.igFill;
+  return { H, dw, dh, left: contain ? (W - dw) / 2 : -(dw - W) * (c.focus?.x ?? 50) / 100,
+    top: !contain ? -(dh - H) * (c.focus?.y ?? 50) / 100 : bottom ? H - dh : (H - dh) / 2 };
 }
 
 // Plates are seldom square to the camera, so a blur box is drawn by clicking its four corners (Jim, 2 Nov 2026).

@@ -28,6 +28,18 @@ and versions follow `MAJOR.MINOR.PATCH`.
   shadow engulfed the vehicle a lot. So a customer might find out this uninteresting".)
 
 ### Added
+- **Gemini draws the hall around Instagram photos, the car in the middle.** With a Gemini key,
+  each lot photo is sent once on a taller canvas (plates blurred) and Gemini draws the wall above
+  and the floor below; Barnstorm checks the photo was left in place and draws the original photo
+  over the middle, so the car is never Gemini's. A refused result is remembered, so nothing is
+  paid for twice; a failure keeps the free fill and says why; each drawn hall is flagged for a
+  look. (Jim, 2 Nov 2026: "keep the vehicle in middle section".)
+- **Instagram pictures carry the hall on above the car.** The whole photo sits on the bar, and the
+  space above it is filled with more of the photo's own wall, the way Photoshop's Content-Aware
+  Fill works (PatchMatch): small patches of the photo, matched to what is there, on this
+  computer, with no AI. Plates are blurred before anything is copied; a photo with an auction
+  label at its top edge keeps navy bands. (Jim, 2 Nov 2026: "expand the background with the
+  pixels around it. intelligent fill".)
 - **The logo keeps off the car.** Each picture measures how much detail lies under the logo's
   top corners; the logo takes the plain-wall corner, top right unless the car is there, and the
   hook takes the other side. When both top corners are busy (old auction photos print a label in
