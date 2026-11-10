@@ -1,0 +1,108 @@
+# Barnstorm
+
+> Barnstorm is Carbarn's autonomous social media content engine. It plans, builds and checks branded Facebook and Instagram picture posts for five Carbarn Pages (Ireland `ie`, United Kingdom `uk`, United States `us`, Malta `mt`, Cyprus `cy`) and hands each finished post to a separate publishing system as a **package**: a folder with the pictures, the captions and a JSON manifest. Barnstorm never publishes. This file is for that publishing system and the people and tools integrating it.
+
+Paths below are relative to the repository root (https://github.com/JimmYCHUU/Barnstorm, private). If anything here differs from `docs/PUBLISHER_INTEGRATION.md`, the guide wins. Handoff contract version: `1.0.0`. Engine version: 2.0.0.
+
+## Integration (start here)
+
+- [Publisher integration guide](docs/PUBLISHER_INTEGRATION.md): the full handoff contract: roles, folder layout, discovery, integrity checks, timing, revisions and retractions, idempotency, acks and metrics, HTTP mirror, Upload-Post field mapping.
+- [Manifest schema v1](docs/schemas/handoff-manifest.v1.json): JSON Schema 2020-12 for `posts/<post_id>/manifest.json`.
+- [Ack schema v1](docs/schemas/handoff-ack.v1.json): what the publisher reports per platform (scheduled, published, failed, skipped).
+- [Metrics schema v1](docs/schemas/handoff-metrics.v1.json): engagement readings the publisher reports back.
+- [Sample package](docs/samples/handoff/): a complete outbox with one ready package made from a synthetic post, plus example ack and metrics files in `inbox-examples/`. Regenerate with `node scripts/sample-handoff.js`.
+
+## Responsibilities
+
+- Barnstorm owns: planning, vehicle and photo selection, number-plate redaction, photo rights, captions, quality checks, the final pictures, and writing a complete package (or nothing).
+- The publisher owns: Upload-Post/Meta authentication and per-Page accounts, scheduling, API submission, retries, rate limits, live publication status, and reporting back.
+
+## Where the files are
+
+- Outbox (publisher reads, read-only): `BARNSTORM_OUTBOX`, default `<CE_DATA>/outbox` (Docker image: `/data/outbox`; systemd example: `/var/lib/barnstorm/outbox`).
+- Inbox (publisher writes): `BARNSTORM_INBOX`, default `<CE_DATA>/inbox`.
+- Mount, sync or share the two folders. The folders are the contract; the HTTP mirror below is optional.
+
+```
+<outbox>/
+  events.jsonl                     append-only, one line per manifest written: {ts, post_id, revision, status, idempotency_key}
+  index.json                       every package's current state (rewritten atomically)
+  posts/<post_id>/
+    manifest.json                  THE contract, written last and atomically
+    r<revision>/
+      facebook/01.png …            1080×1080 PNG, posting order
+      instagram/01.jpg …           1080×1350 JPEG (4:5), posting order
+      instagram-3x4/01.png …       1080×1440 PNG originals (alternate)
+      caption-facebook.txt, caption-instagram.txt, README.md
+```
+
+Ignore names starting with `.` (staging) or ending in `.tmp`. Manifest paths are relative to the package folder with forward slashes. A revision folder is complete before the manifest names it and never changes afterwards.
+
+## How to consume a package
+
+1. Find new or changed packages: tail `events.jsonl` (keep a byte offset), and reconcile against `index.json` at start-up and hourly. Always act on the manifest as it is now.
+2. Accept only `schema == "barnstorm.handoff.manifest"`, `schema_version` starting with `1.`, `status == "ready"` and `ready_to_publish == true`.
+3. Verify every `targets[].media[]` file: it exists, its size equals `bytes`, its SHA-256 equals `sha256`. On any mismatch, do not publish; re-read the manifest a minute later; if it still fails, ack `failed`.
+4. `targets[0]` is Facebook: `caption` and `media` (square PNGs). `targets[1]` is Instagram: `caption`, `media` (4:5 JPEGs) and `media_alternates["3x4"]`. Post media in `index` order; `alt_text` is on each item.
+5. Post each `caption` exactly as given. Hashtags and links are already inside it; never append `hashtags` again.
+6. Publish at `schedule.publish_at_utc` (`publish_at` + `timezone` show the Page's local time).
+7. Never publish at or after `schedule.not_after_utc` (09:00 in Japan on the first auction day; the car may be sold after that). If unsure you can make it, skip and ack `skipped`. If `publish_at_utc` has passed but `not_after_utc` is null or still ahead, publish now.
+
+## Revisions, retractions, idempotency
+
+- `revision` only goes up. A higher revision that is `ready` replaces the earlier one: cancel what you scheduled and submit the new revision. If already published, do not post again; ack `skipped`.
+- `status == "retracted"` (with `ready_to_publish == false` and a `status_reason`): cancel if not yet published and ack `skipped`; if already live, leave it up (v1 never asks for deletion).
+- Publish at most once per (`idempotency_key`, platform). The key identifies the planned slot (Page, date, slot) and stays the same across revisions and rebuilds.
+- `content_hash` is opaque; equal means the same pictures and captions.
+
+## Reporting back (inbox)
+
+- Write each JSON file under a temporary name (starting with `.` or ending in `.tmp`), then rename it to `*.json`. A file may hold one record or an array.
+- Acks go in `<inbox>/acks/`, one per platform per event: `post_id`, `idempotency_key`, `revision`, `platform` (`facebook`|`instagram`) and `status` (`scheduled`|`published`|`failed`|`skipped`). `remote_id` is required for `scheduled` and `published`; `published_at` for `published`; `error` for `failed` and `skipped`. Optional: `url` and `extra`.
+- Metrics go in `<inbox>/metrics/`: `post_id`, `platform`, `collected_at`, and `likes`, `comments`, `shares`, `saves` and `clicks` (lifetime totals, `null` if not reported). Optional: `reach`, `impressions`, `revision`, `remote_id`, `extra`. Send readings at about 24 h, 72 h and 7 days after publishing; repeats are ignored.
+- Barnstorm reads the inbox hourly. It moves good files to `processed/<yyyy-mm-dd>/` and bad ones to `rejected/` with a `.errors.txt`. It rejects unknown `post_id`s, mismatched `idempotency_key`s and unwritten revisions. Watch `rejected/`.
+
+## HTTP mirror (optional)
+
+Base `http://<barnstorm-host>:5317`. It listens on 127.0.0.1 unless `HOST` is set. With `BARNSTORM_HANDOFF_TOKEN` set, every route needs `Authorization: Bearer <token>`; without it, only loopback requests are served.
+
+- `GET /api/handoff/packages?status=ready|retracted|all&since=<ISO>` → `{ packages: [...] }` (the `index.json` entries)
+- `GET /api/handoff/packages/<post_id>` → the manifest
+- `GET /api/handoff/packages/<post_id>/files/<path>` → the raw file, with `content-type` and `x-content-sha256` (e.g. `r1/instagram/01.jpg`)
+- `POST /api/handoff/acks` and `POST /api/handoff/metrics` → validated, then written to the inbox; `{ accepted, file }` or 400 with `errors`
+
+## Upload-Post mapping (checked 10 Nov 2026; verify on a test Page)
+
+Make one `POST https://api.upload-post.com/api/upload_photos` (multipart, header `Authorization: Apikey <key>`) per platform:
+
+- `platform[]` = `facebook` or `instagram`
+- `photos[]` = that target's `media` files in `index` order
+- `title` = that target's `caption`
+- `facebook_alt_text` / `instagram_alt_text` = JSON array of `alt_text`
+- `scheduled_date` = `schedule.publish_at_utc` (no `timezone`; leave it out to post now)
+- `external_id` = `post_id`
+- `facebook_page_id` and `user` = the publisher's own config for `market.key`
+- header `Idempotency-Key` = `<idempotency_key>-<platform>-r<revision>`
+
+Upload-Post answers 202 with a `job_id`: ack `scheduled` with `remote_id` = `job_id`, then `published` with the platform post id when it goes live. For a new revision or a retraction, cancel with `DELETE /api/uploadposts/schedule/<job_id>` before resubmitting (PATCH cannot change media).
+
+## What Barnstorm guarantees about every ready package
+
+- Every fact on the pictures and in the captions was re-read from the live Carbarn listing before handoff, and every link answered.
+- Number plates and VIN plates were detected by two independent detectors, redacted into the photo, and verified unreadable; `vehicles[].privacy` records this.
+- No auction photo carries an auction-house watermark or label; `vehicles[].image_provenance` records the source and the check.
+- Pictures are exactly 1080×1080 (Facebook), 1080×1350 (Instagram, 4:5) and 1080×1440 (3:4 alternate), with all text inside the 4:5 safe area.
+- No vehicle category repeats on a Page within seven days, and no car is reused within 30 days.
+- `validation.checks` lists every gate the post passed; `generation` records the caption choice, plan slot and AI usage.
+
+## Optional
+
+- [README](README.md): running Barnstorm (`node scripts/autopilot.js daemon`, Docker, systemd), keys and commands.
+- [Automation architecture](docs/AUTOMATION_ARCHITECTURE.md): the autopilot cycle, job model, time model and deployment.
+- [Automated QA](docs/AUTOMATED_QA.md): every gate, auto-approval, the recovery ladder and retraction before posting.
+- [Image quality and privacy](docs/IMAGE_QUALITY_AND_PRIVACY.md): photo scoring, plate redaction, rights and authenticity.
+- [Content rotation](docs/CONTENT_ROTATION_STRATEGY.md): the category taxonomy and weekly planner.
+- [Caption intelligence](docs/CAPTION_INTELLIGENCE.md): how captions are generated, gated and chosen.
+- [Learning strategy](docs/LEARNING_STRATEGY.md): how the reported metrics are used, within bounds.
+- [PRD](docs/PRD.md): goals, non-goals and success metrics.
+- [Security](SECURITY.md): what Barnstorm sends where, keys, and the HTTP mirror's access rules.

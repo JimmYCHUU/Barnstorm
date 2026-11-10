@@ -30,6 +30,7 @@ itself: the publisher (another developer's system, on Upload-Post) does.
 | Preview a plan | `node scripts/autopilot.js plan 2026-11-23` (nothing saved) |
 | Build a slot now | `node scripts/autopilot.js build 2026-11-23-ie-mon` |
 | Publisher guide | [docs/PUBLISHER_INTEGRATION.md](docs/PUBLISHER_INTEGRATION.md), schemas in `docs/schemas/`, a sample package in `docs/samples/handoff/` |
+| For AI tools | [llms.txt](llms.txt): the handoff contract in one file, for the publishing system's developers and their assistants |
 
 What it does on its own, and the documents that explain each part:
 

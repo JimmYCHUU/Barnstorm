@@ -315,10 +315,9 @@ test('http: lists packages, returns a manifest and a file of a package, refuses 
   const item = m.targets[0].media[0];
   const f = await get(`/api/handoff/packages/${post1.id}/files/${item.path}`);
   assert.equal(f.status, 200);
-  // Until api.js lets a handler answer with raw bytes, the mirror sends the file as base64 in JSON.
-  const bytes = /json/.test(f.type) ? Buffer.from(json(f).data, 'base64') : f.buf;
-  assert.equal(sha(bytes), item.sha256);
-  if (/json/.test(f.type)) assert.equal(json(f).sha256, item.sha256);
+  // The mirror streams the file's own bytes with its type (api.js lets a route answer itself).
+  assert.match(f.type, /^image\/png/);
+  assert.equal(sha(f.buf), item.sha256);
 
   for (const bad of ['..%2F..%2F..%2Fpackage.json', 'r1%2F..%2F..%2Fother%2Fmanifest.json', '%2E%2E%2Fevents.jsonl', 'r1/..%5C..%5Cindex.json']) {
     const r = await get(`/api/handoff/packages/${post1.id}/files/${bad}`);

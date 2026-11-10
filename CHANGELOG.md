@@ -3,6 +3,16 @@
 All notable changes to Barnstorm. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`.
 
+## [Unreleased]
+
+### Added
+- **`llms.txt`** at the root: the handoff contract in one file for the publishing system's developers and the AI tools
+  they use to integrate Barnstorm, with links to the full guide, the schemas and the sample package.
+
+### Fixed
+- **The handoff mirror sends raw files.** `GET /api/handoff/packages/<id>/files/<path>` now streams the file's bytes with
+  its content type and an `x-content-sha256` header (it answered base64 JSON before); the guide says so.
+
 ## [2.0.0] - 2026-11-10
 
 ### Added

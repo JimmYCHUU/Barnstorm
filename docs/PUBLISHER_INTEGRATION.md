@@ -177,9 +177,8 @@ The folders are the contract; the Barnstorm server also mirrors them.
 `Authorization: Bearer <token>` (401 otherwise). When it is not set, only requests from the server itself (loopback) are
 served (403 otherwise). The server listens on 127.0.0.1 unless `HOST` is set; reach it through an SSH tunnel or set both.
 
-**Files.** The file route currently answers JSON `{ path, mime, bytes, sha256, encoding: "base64", data }`; a later release
-streams the raw bytes (with `content-type` and an `x-content-sha256` header). Handle both: if the content type is JSON,
-decode `data`. Check the SHA-256 against the manifest either way.
+**Files.** The file route streams the file's raw bytes with its `content-type` (`image/png`, `image/jpeg`, `text/plain`…)
+and an `x-content-sha256` header. Check the SHA-256 against the manifest before you use the file.
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:5317/api/handoff/packages?status=ready"
