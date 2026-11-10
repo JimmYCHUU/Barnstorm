@@ -9,7 +9,7 @@ Carbarn's social media agent. Turns a topic into finished Facebook and Instagram
 
 The name lives in `config/app.json`; change it there and it changes in the app, the start window and the posting packs.
 
-`Node.js 24` · `Chrome via playwright-core` · `Live Carbarn site data` · `Claude caption polish, if a key is added`
+`Node.js 24` · `Your installed Chrome, no browser package` · `Live Carbarn site data` · `One npm package: the number-plate detector`
 
 ---
 
@@ -24,7 +24,7 @@ itself: the publisher (another developer's system, on Upload-Post) does.
 |---|---|
 | Run it | `node scripts/autopilot.js daemon` (the autopilot plus this web UI), or Docker: see `Dockerfile`, or systemd: `deploy/barnstorm.service` |
 | Keys | `GEMINI_API_KEY` in the environment (photo inspection, plate checks, sharpening, the Instagram hall). `ANTHROPIC_API_KEY` is optional. See `deploy/barnstorm.env.example`. |
-| First time | `npm ci && npm run fetch-models` (the plate detector, 7.8 MB, checksum-checked); on Linux without Chrome: `npx playwright-core install --with-deps chromium` |
+| First time | `npm ci --omit=dev && npm run fetch-models` (the plate detector, 7.8 MB, checksum-checked); on Linux install Chromium (`apt install chromium`) or set `CE_BROWSER` |
 | What it made | `node scripts/autopilot.js status`; the Plan and Posts screens; packages in `data/outbox/posts/<post id>/` |
 | One cycle now | `node scripts/autopilot.js run-once` |
 | Preview a plan | `node scripts/autopilot.js plan 2026-11-23` (nothing saved) |
@@ -67,7 +67,7 @@ The manual routine below still works exactly as before, for any post you want to
 
 Double-click **`start.cmd`**. Your browser opens **http://localhost:5317**. Keep the black window open while you work, and close it to stop Barnstorm.
 
-The first start installs two small packages: `playwright-core` drives your installed Chrome to draw the pictures, and `@anthropic-ai/sdk` is used only if you add a Claude key.
+The first start installs one package, `onnxruntime-node`, which runs the number-plate detector, and downloads its model (7.8 MB). The pictures are drawn by your installed Chrome, driven directly by Barnstorm with no extra package.
 
 ## The weekly routine (about 15 minutes a day)
 

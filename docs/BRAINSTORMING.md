@@ -121,6 +121,6 @@ privacy check.
 
 ## 11. Server deployment
 
-Linux server: Chrome comes from Playwright's managed Chromium or `CE_BROWSER`; keys come from environment variables (or the
-secrets file); all dates and times use explicit IANA timezones; a Dockerfile (Playwright base image) and a systemd unit are
+Linux server: Chrome comes from the system's Chromium or `CE_BROWSER` (since 10 Nov 2026 driven directly over the DevTools Protocol, without playwright-core); keys come from environment variables (or the
+secrets file); all dates and times use explicit IANA timezones; a Dockerfile (Node image plus Debian Chromium) and a systemd unit are
 provided. The UI stays bound to 127.0.0.1 unless `HOST` is set; it has no login, so it is reached through an SSH tunnel.

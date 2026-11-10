@@ -9,6 +9,14 @@ and versions follow `MAJOR.MINOR.PATCH`.
 - **`llms.txt`** at the root: the handoff contract in one file for the publishing system's developers and the AI tools
   they use to integrate Barnstorm, with links to the full guide, the schemas and the sample package.
 
+### Changed
+- **One npm package instead of three.** Pictures are drawn by the installed Chrome driven directly over the DevTools
+  Protocol (`lib/chrome.js`, Node's own WebSocket), so `playwright-core` is gone, from the tests too (they drive Chrome
+  through the same controller, `test/helpers/page.js`). The optional Claude caption polish is one plain request to the Messages
+  API, so `@anthropic-ai/sdk` is gone. The only runtime package left is `onnxruntime-node`, the number-plate detector.
+  The Docker image is now Node plus Debian's Chromium; `start.cmd` installs only what Barnstorm runs and fetches the plate
+  model. (Jim, 10 Nov 2026: "find alternative solution not to be depended".)
+
 ### Fixed
 - **The handoff mirror sends raw files.** `GET /api/handoff/packages/<id>/files/<path>` now streams the file's bytes with
   its content type and an `x-content-sha256` header (it answered base64 JSON before); the guide says so.

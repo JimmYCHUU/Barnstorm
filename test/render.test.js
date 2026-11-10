@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderCard, closeBrowser } from '../lib/render.js';
+import { launchTestBrowser, $eval, $$eval } from './helpers/page.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const jimnyPhoto = path.resolve(root, '../posts/carbarn-united-kingdom/2026-11-kei-cars/template/lot-2723320.jpg');
@@ -69,9 +70,7 @@ test('render: Facebook fills the photo area as the template does; Instagram show
 });
 
 test('render: a photo with an auction label touching its top edge keeps navy bands on Instagram, the photo in the middle', async () => {
-  const { chromium } = await import('playwright-core');
-  const { browserPath } = await import('../lib/render.js');
-  const b = await chromium.launch({ executablePath: browserPath(), headless: true });
+  const b = await launchTestBrowser();
   try {
     const page = await b.newPage();
     const url = await page.evaluate(() => {   // a grey hall with a black label box in its top right corner, like JU Aichi's
@@ -92,10 +91,8 @@ test('render: "show the whole photo" puts the whole of it in the middle on Faceb
 });
 
 test('render: on Instagram the logo sits above the car and the hook on the photo, clear of a 4:5 trim; the green dot is not clipped', async () => {
-  const { chromium } = await import('playwright-core');
-  const { browserPath } = await import('../lib/render.js');
   const { pathToFileURL } = await import('node:url');
-  const b = await chromium.launch({ executablePath: browserPath(), headless: true, args: ['--allow-file-access-from-files'] });
+  const b = await launchTestBrowser(['--allow-file-access-from-files']);
   try {
     for (const ig of [false, true]) {
       const page = await b.newPage({ viewport: { width: 1080, height: ig ? 1440 : 1080 } });
@@ -104,18 +101,18 @@ test('render: on Instagram the logo sits above the car and the hook on the photo
       const card = jimny();
       await page.evaluate((c) => window.draw(c), { ...card, photo: { ...card.photo, src: pathToFileURL(card.photo.file).href } });
       await page.waitForFunction(() => window.__ready === true);
-      const box = (sel) => page.$eval(sel, (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left }; });
+      const box = (sel) => $eval(page, sel, (e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left }; });
       assert.ok(await page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Manrope') && f.status === 'loaded')), 'Manrope loads from the bundled file');
-      for (const sel of ['.model', '.tag', '.when', '.hook']) assert.match(await page.$eval(sel, (e) => getComputedStyle(e).fontFamily), /^"?Manrope/, sel);
-      assert.equal(await page.$eval('.brand', (e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'the wordmark has no plate');
+      for (const sel of ['.model', '.tag', '.when', '.hook']) assert.match(await $eval(page, sel, (e) => getComputedStyle(e).fontFamily), /^"?Manrope/, sel);
+      assert.equal(await $eval(page, '.brand', (e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'the wordmark has no plate');
       const dot = await box('.when i'), line = await box('.when');
       assert.ok(dot.left - 5 >= line.left, `the dot's 5 px glow fits inside its line (${ig ? 'ig' : 'square'})`);
       if (ig) {
-        assert.equal(await page.$('img.back'), null, 'no blurred copy behind the photo');
-        assert.equal(await page.$eval('.photo', (e) => getComputedStyle(e).backgroundColor), 'rgb(6, 29, 51)', 'Carbarn navy bands');
+        assert.equal(await page.evaluate(() => !!document.querySelector('img.back')), false, 'no blurred copy behind the photo');
+        assert.equal(await $eval(page, '.photo', (e) => getComputedStyle(e).backgroundColor), 'rgb(6, 29, 51)', 'Carbarn navy bands');
         const car = await box('img.car'), logo = await box('.brand'), hook = await box('.hook'), model = await box('.model'), chips = await box('.tag');
         assert.ok(logo.top >= 45 && logo.bottom <= car.top, JSON.stringify({ logo, car }));
-        assert.ok(await page.$('.photo .fill'), 'the wall is filled in above the photo');
+        assert.ok(await page.evaluate(() => !!document.querySelector('.photo .fill')), 'the wall is filled in above the photo');
         assert.ok(hook.top >= car.top && hook.bottom <= 1200, JSON.stringify({ hook, car }));
         assert.ok(model.top > 1200 && chips.bottom <= 1440 - 45, JSON.stringify({ model, chips }));
       }
@@ -143,10 +140,8 @@ test('render: a car name a little too long is set smaller instead of failing (In
 });
 
 test('render: a four-corner blur box blurs only inside its corners', async () => {
-  const { chromium } = await import('playwright-core');
-  const { browserPath } = await import('../lib/render.js');
   const { pathToFileURL } = await import('node:url');
-  const b = await chromium.launch({ executablePath: browserPath(), headless: true, args: ['--allow-file-access-from-files'] });
+  const b = await launchTestBrowser(['--allow-file-access-from-files']);
   try {
     const page = await b.newPage({ viewport: { width: 1080, height: 1080 } });
     await page.goto(pathToFileURL(path.join(root, 'templates/lot-card.html')).href);
@@ -154,16 +149,14 @@ test('render: a four-corner blur box blurs only inside its corners', async () =>
     const blur = [{ x: 10, y: 60, w: 20, h: 10, pts: [{ x: 10, y: 62 }, { x: 30, y: 60 }, { x: 30, y: 70 }, { x: 10, y: 68 }] }, { x: 50, y: 50, w: 10, h: 5 }];
     await page.evaluate((c) => window.draw(c), { ...card, photo: { ...card.photo, src: pathToFileURL(card.photo.file).href, blur } });
     await page.waitForFunction(() => window.__ready === true);
-    const clips = await page.$$eval('.blur', (els) => els.map((e) => e.style.clipPath));
+    const clips = await $$eval(page, '.blur', (els) => els.map((e) => e.style.clipPath));
     assert.equal(clips[0], 'polygon(0% 20%, 100% 0%, 100% 100%, 0% 80%)');
     assert.equal(clips[1], '', 'an older box stays a plain box');
   } finally { await b.close(); }
 });
 
 test('render: the logo takes the top corner away from detail (the car, an auction label) and the hook the other side; a choice made by hand wins', async () => {
-  const { chromium } = await import('playwright-core');
-  const { browserPath } = await import('../lib/render.js');
-  const b = await chromium.launch({ executablePath: browserPath(), headless: true });
+  const b = await launchTestBrowser();
   const photo = async (busyX, tall = 150) => {   // a plain grey 1024x768 photo, with fine stripes `tall` px high in the top corners at busyX
     const page = await b.newPage();
     const url = await page.evaluate(([xs, h]) => {
@@ -192,9 +185,7 @@ test('render: the logo takes the top corner away from detail (the car, an auctio
 });
 
 test('render: with a hall Gemini drew, Instagram puts the whole photo in the middle; a labelled photo never uses one', async () => {
-  const { chromium } = await import('playwright-core');
-  const { browserPath } = await import('../lib/render.js');
-  const b = await chromium.launch({ executablePath: browserPath(), headless: true });
+  const b = await launchTestBrowser();
   const make = async (w, h, label) => {
     const page = await b.newPage();
     const url = await page.evaluate(([w, h, label]) => {

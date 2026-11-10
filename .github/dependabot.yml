@@ -1,4 +1,6 @@
-# Barnstorm has two packages: playwright-core and @anthropic-ai/sdk. Ask for their updates monthly.
+# Barnstorm has one package, onnxruntime-node (the number-plate detector); the pictures and the browser tests use the
+# installed Chrome through lib/chrome.js.
+# Ask for their updates monthly.
 version: 2
 updates:
   - package-ecosystem: npm

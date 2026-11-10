@@ -4,14 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { chromium } from 'playwright-core';
+import { launchTestBrowser, TestPage } from './helpers/page.js';
 
 process.env.CE_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-ui-'));
 const { createServer } = await import('../lib/api.js');
 await import('../lib/routes.js');
 const { parseCategory } = await import('../lib/sources/carbarn.js');
 const { market } = await import('../lib/markets.js');
-const { browserPath } = await import('../lib/render.js');
 
 const lots = parseCategory(fs.readFileSync(new URL('./fixtures/category.rsc', import.meta.url), 'utf8'), market('uk')).lots;
 const png = fs.readFileSync(new URL('../assets/logos/carbarn-uk-logo.png', import.meta.url));
@@ -36,21 +35,17 @@ before(async () => {
   const res = await fetch(`${base}/api/posts`, { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }) });
   postId = (await res.json()).id;
-  browser = await chromium.launch({ executablePath: browserPath(), headless: true });
+  browser = await launchTestBrowser();
 });
 after(async () => { await browser?.close(); server.close(); });
 
 async function open(hash, then, viewport = { width: 1440, height: 1000 }) {
-  const ctx = await browser.newContext({ viewport });
-  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${base}/#/${hash}`, { waitUntil: 'networkidle' });
-  if (then) await then(page);
-  const text = await page.locator('#view').innerText();
-  await ctx.close();
-  return { errors, text };
+  const page = await TestPage.open(browser, { viewport, clipboardOrigin: base });
+  try {
+    await page.goto(`${base}/#/${hash}`);
+    if (then) await then(page);
+    return { errors: page.errors, text: await page.innerText('#view') };
+  } finally { await page.close(); }
 }
 
 for (const screen of ['feeds', 'feeds/uk', 'posts', 'plan', 'publish', 'learn', 'settings', 'today', 'review']) {
@@ -67,7 +62,7 @@ test('ui: the post editor renders every tab and both formats', async () => {
     await page.click('[data-fmt=ig]'); await page.waitForTimeout(150);
     await page.click('[data-sel="1"]'); await page.waitForTimeout(150);
     await page.click('[data-tab=photo]');
-    assert.equal(await page.locator('#plates').count(), 1);
+    assert.equal(await page.count('#plates'), 1);
   });
   assert.deepEqual(r.errors, []);
   assert.doesNotMatch(r.text, /Something went wrong/);
@@ -82,8 +77,8 @@ test('ui: a feed tile opens beside the grid, and its caption copies', async () =
   const r = await open('feeds/uk', async (page) => {
     await page.click(`.tile[data-pick="${postId}"]`);
     await page.waitForSelector('#sheet [data-copy]');
-    assert.equal(await page.locator(`.tile.on[data-pick="${postId}"]`).count(), 1);
-    assert.equal(await page.locator('#sheet .captext').innerText(), caption);
+    assert.equal(await page.count(`.tile.on[data-pick="${postId}"]`), 1);
+    assert.equal(await page.innerText('#sheet .captext'), caption);
     await page.click('#sheet [data-copy]');
     await page.waitForSelector('#sheet [data-copy].copied');
     assert.equal(await clipboard(page), caption);
@@ -95,7 +90,7 @@ test('ui: a wide studio gives the caption its own column, and Copy caption copie
   const caption = await chosenCaption();
   const r = await open(`post/${postId}`, async (page) => {
     await page.waitForSelector('.inspector.split #captab textarea[name=a]');
-    assert.equal(await page.locator('[data-tab=caption]').count(), 0);
+    assert.equal(await page.count('[data-tab=caption]'), 0);
     await page.click('#copycap');
     await page.waitForSelector('#copycap.copied');
     assert.equal(await clipboard(page), caption);
@@ -111,7 +106,7 @@ test('ui: settings rotation lists categories and themes with switches', async ()
   const r = await open('settings', async (page) => {
     await page.click('[data-t=rotation]');
     await page.waitForSelector('.rot');
-    assert.ok(await page.locator('.rot').count() > 10);
+    assert.ok(await page.count('.rot') > 10);
     await page.click('[data-pg=ie]');
     await page.waitForSelector('[data-pg=ie].on');
   });
@@ -132,7 +127,7 @@ test('ui: the Photo tab sharpens with Gemini, shows the original beside it, and 
     await page.click('[data-tab=photo]');
     await page.click('[data-enhance="1"]');
     await page.waitForSelector('.compare.sharp img');
-    assert.equal(await page.locator('.compare.sharp img').count(), 2);
+    assert.equal(await page.count('.compare.sharp img'), 2);
     await page.click('[data-enhance="0"]');
     await page.waitForSelector('[data-enhance="1"]');
   });
@@ -142,8 +137,8 @@ test('ui: the Photo tab sharpens with Gemini, shows the original beside it, and 
 test('ui: Settings has a place for the Gemini key and the automatic sharpening switch', async () => {
   const r = await open('settings', async (page) => {
     await page.waitForSelector('#gk');
-    assert.equal(await page.locator('#gk').getAttribute('type'), 'password');
-    assert.equal(await page.locator('#gauto').count(), 1);
+    assert.equal(await page.getAttribute('#gk', 'type'), 'password');
+    assert.equal(await page.count('#gauto'), 1);
   });
   assert.deepEqual(r.errors, []);
   assert.match(r.text, /Gemini/);
@@ -162,8 +157,8 @@ test('ui: a blur box is drawn by clicking the four corners of a slanted plate, i
   const r = await open(`post/${postId}`, async (page) => {
     await page.click('[data-tab=photo]');
     await page.click('#drawb');
-    const box = await page.locator('#cv').boundingBox();
-    const at = (x, y) => page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    const box = await page.boundingBox('#cv');
+    const at = (x, y) => page.mouseClick(box.x + box.width * x, box.y + box.height * y);
     await at(0.30, 0.50); await at(0.42, 0.55); await at(0.40, 0.62);
     await page.click('#cv', { button: 'right', position: { x: box.width * 0.4, y: box.height * 0.62 } });   // takes back the third corner
     await at(0.29, 0.58); await at(0.41, 0.63);

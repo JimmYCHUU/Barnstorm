@@ -5,10 +5,12 @@ The rules below are what keep it safe to share.
 
 ## The four rules
 
-1. **Two dependencies, no build step.** `playwright-core` draws the pictures in the installed
-   Chrome, and `@anthropic-ai/sdk` is used only for the optional caption polish. Everything else is
-   Node.js built-ins (`node:http`, `node:test`, …), plain ES modules, plain CSS and HTML. A new
-   package needs a reason that nothing built in can meet.
+1. **One dependency, no build step.** `onnxruntime-node` runs the number-plate detector. Pictures
+   are drawn in the installed Chrome through `lib/chrome.js` (the DevTools Protocol over Node's own
+   WebSocket), and the optional Claude caption polish is one plain `fetch`. Everything else is
+   Node.js built-ins (`node:http`, `node:test`, …), plain ES modules, plain CSS and HTML.
+   The browser tests use the same controller (`test/helpers/page.js`). A new package needs a reason
+   that nothing built in can meet (Jim, 10 Nov 2026).
 2. **Public or invented data only.** Test fixtures are saved copies of Carbarn's public listing
    pages; anything else in tests and documentation is made up. Never commit a real post from
    `data/`, a token, a key or a screenshot of a real account.

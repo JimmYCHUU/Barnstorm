@@ -36,8 +36,6 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "0.135.0",
-    "onnxruntime-node": "1.30.0",
-    "playwright-core": "1.55.0"
+    "onnxruntime-node": "1.30.0"
   }
 }

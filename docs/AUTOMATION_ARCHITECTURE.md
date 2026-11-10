@@ -188,7 +188,7 @@ fitModel(observations, postsIndex, cfg?) -> Model;   effect(model, market, dim, 
 |---|---|
 | Process | `node scripts/autopilot.js daemon` (autopilot + the web UI in one process: `node server.js --autopilot` does the same) |
 | Supervisor | systemd unit `deploy/barnstorm.service` (`Restart=always`) or Docker `restart: unless-stopped` |
-| Browser | Playwright's Chromium (Docker image `mcr.microsoft.com/playwright:v1.55.0-noble`) or `CE_BROWSER` |
+| Browser | The installed Chrome or Chromium (Docker image: Debian's `chromium`), found automatically or set with `CE_BROWSER`; driven by `lib/chrome.js` over the DevTools Protocol, no browser package |
 | Keys | `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` (optional) in the environment; or the secrets file at `CE_SECRETS` |
 | Data | `CE_DATA` (default `./data`), outbox `BARNSTORM_OUTBOX` (default `<data>/outbox`), inbox `BARNSTORM_INBOX` (default `<data>/inbox`) |
 | Plate model | `models/yolo-v9-t-640-license-plates-end2end.onnx` (MIT, SHA-256 pinned), fetched by `npm run fetch-models` |
