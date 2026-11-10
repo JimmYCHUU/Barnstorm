@@ -1,0 +1,23 @@
+# systemd unit for Barnstorm on a Linux server (without Docker).
+# Install: copy the project to /opt/barnstorm, run `npm ci --omit=dev && npx playwright-core install --with-deps chromium && npm run fetch-models`,
+# put the keys in /etc/barnstorm.env (see deploy/barnstorm.env.example), then:
+#   sudo cp deploy/barnstorm.service /etc/systemd/system/ && sudo systemctl enable --now barnstorm
+[Unit]
+Description=Barnstorm autopilot (Carbarn social media content engine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=barnstorm
+WorkingDirectory=/opt/barnstorm
+EnvironmentFile=/etc/barnstorm.env
+ExecStart=/usr/bin/node scripts/autopilot.js daemon
+Restart=always
+RestartSec=15
+# A build can take a few minutes; give the current cycle time to finish on stop.
+TimeoutStopSec=300
+KillSignal=SIGTERM
+
+[Install]
+WantedBy=multi-user.target

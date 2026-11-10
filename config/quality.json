@@ -1,0 +1,36 @@
+{
+  "_about": "Photo quality gate (lib/vision/quality.js), calibrated by node scripts/calibrate-quality.js on the cached auction photos; _calibration records on what and how the originals and spoiled copies landed. Every metric is taken with the photo scaled to 640 px on its longest side, so one threshold fits every photo size. A photo passes only when every check holds; a threshold set to null switches its check off. minWidth: the photo's own width in px, its effective detail (auction photos are 640 or 1024 wide). minSharpness: variance of the Laplacian, the fine detail; an out-of-focus photo scores low. minTenengrad: Sobel edge energy, a second focus measure; it gates only when it separates blurred copies from the originals cleanly and is null when it does not (it is still measured). maxAnisotropy: gradient energy along the strongest direction over the weakest; motion blur smears detail one way and raises it, while real photos have some of their own from straight lines. maxBlockiness: the step across JPEG 8x8 block edges over the step inside blocks; 1 is no visible grid. minBrightness, maxBrightness: mean luma, 0 to 255. maxDarkClip, maxBrightClip: share of pixels below 5 (black) or above 250 (white). minContrast: standard deviation of luma; fog and flat light score low. minSharpness, minTenengrad, maxAnisotropy, maxBlockiness and minBrightness are calibrated; minWidth, maxBrightness, maxDarkClip, maxBrightClip and minContrast are guards set by judgement, since no spoiled copy imitates them.",
+  "minWidth": 640,
+  "maxBrightness": 235,
+  "maxDarkClip": 0.25,
+  "maxBrightClip": 0.3,
+  "minContrast": 20,
+  "minSharpness": 24.8,
+  "minTenengrad": null,
+  "maxAnisotropy": 4,
+  "maxBlockiness": 1.84,
+  "minBrightness": 49.8,
+  "_calibration": {
+    "on": "2026-11-10",
+    "photos": 70,
+    "widths": {
+      "640": 38,
+      "1024": 32
+    },
+    "basis": {
+      "minSharpness": "midway between the lowest original (106) and the highest blur4 (5.80)",
+      "minTenengrad": "off: the originals and blur4 overlap",
+      "maxAnisotropy": "midway between originals' p98 (3.39) and motion p2 (4.72)",
+      "maxBlockiness": "midway between the highest original (1.59) and the lowest jpeg (2.13)",
+      "minBrightness": "midway between the lowest original (64.4) and the highest dark (38.5)"
+    },
+    "pass": {
+      "original": 1,
+      "blur2": 0.071,
+      "blur4": 0,
+      "motion": 0.014,
+      "jpeg": 0,
+      "dark": 0
+    }
+  }
+}

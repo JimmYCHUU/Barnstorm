@@ -1,0 +1,320 @@
+{
+  "_about": "Caption angles for lib/text/caption-engine.js (see docs/CAPTION_INTELLIGENCE.md). Each angle says which topics it suits, when the listing facts support it (evidence), how much each Page's audience is assumed to care (priors: written-down hypotheses from 0 to 1, not measured preferences; learning replaces them as metrics arrive) and how its captions read (templates). Template lines use {slots} filled only from the post's facts; a line starting with ? is dropped when one of its slots is empty, and any other empty slot drops the whole template. No digits in fixed wording: every number must come from the facts.",
+  "scoring": {
+    "weights": { "audience": 0.3, "evidence": 0.25, "originality": 0.2, "clarity": 0.15, "platform": 0.1 },
+    "claimMismatch": 0.7,
+    "boostWeight": 0.15,
+    "learnedBonusCap": 0.1,
+    "exploreWindow": 0.05,
+    "originality": { "samePageDays": 30, "otherPageDays": 7, "otherPageWeight": 0.7 }
+  },
+  "gates": {
+    "maxChars": 2200,
+    "hashtags": { "facebook": 3, "instagram": 5 },
+    "instagramFirstLine": 125,
+    "leadFactRequired": ["us"]
+  },
+  "llm": { "maxAngles": 3 },
+  "layouts": {
+    "live-story": [
+      "{headline} {emoji} {picks} {pred}.",
+      "?{lead}",
+      "{dayCount} {noun} go under the hammer in Japan on {day}. {Count} we'd look at first: {angleList}.",
+      "{deposit}",
+      "👉 {link}",
+      "{tags}"
+    ],
+    "live-swipe": [
+      "{emoji} {picks} {pred}. Swipe through them, then see all {total} {noun} live on {site} right now 👉",
+      "?{lead}",
+      "Every lot comes with its auction grade and auction sheet: {link}",
+      "{tags}"
+    ],
+    "lot-story": [
+      "{headline} {emoji} This {year} {carDetail} goes under the hammer in Japan on {day}.",
+      "?{carFacts}",
+      "?{lead}",
+      "Want it? Our team in Japan inspects it before we bid. Refundable card deposit, and no bid goes in without your approval.",
+      "👉 {link}",
+      "{tags}"
+    ],
+    "lot-short": [
+      "{headline} {emoji} This {year} {carDetail} is live on {site} until {day}.",
+      "?{lead}",
+      "Its auction grade and auction sheet are on the listing 👉 {link}",
+      "{tags}"
+    ],
+    "stock-story": [
+      "{headline} {emoji} This {year} {carDetail} is in our stock in Japan at {price}, shipping included.",
+      "?{carFacts}",
+      "?{lead}",
+      "Every car on {site} shows its estimated landed cost before you order. Shipped RoRo to {ports} 🚢",
+      "👉 {link}",
+      "{tags}"
+    ]
+  },
+  "angles": [
+    {
+      "id": "auction-day",
+      "label": "Auction day",
+      "topics": ["live-lots"],
+      "claims": [],
+      "evidence": { "always": true, "strength": 0.5 },
+      "priors": { "ie": 0.6, "uk": 0.6, "us": 0.55, "mt": 0.55, "cy": 0.55 },
+      "templates": { "live-lots": [{ "id": "approved-a", "approved": "a" }] }
+    },
+    {
+      "id": "live-now",
+      "label": "Live now",
+      "topics": ["live-lots"],
+      "claims": [],
+      "evidence": { "always": true, "strength": 0.5 },
+      "priors": { "ie": 0.5, "uk": 0.5, "us": 0.5, "mt": 0.5, "cy": 0.5 },
+      "templates": { "live-lots": [{ "id": "approved-b", "approved": "b" }] }
+    },
+    {
+      "id": "spotlight",
+      "label": "Lot spotlight",
+      "topics": ["lot-spotlight"],
+      "claims": [],
+      "evidence": { "always": true, "strength": 0.5 },
+      "priors": { "ie": 0.6, "uk": 0.6, "us": 0.6, "mt": 0.6, "cy": 0.6 },
+      "templates": { "lot-spotlight": [{ "id": "approved-a", "approved": "a" }, { "id": "approved-b", "approved": "b" }] }
+    },
+    {
+      "id": "in-stock",
+      "label": "In stock",
+      "topics": ["stock-spotlight"],
+      "claims": [],
+      "evidence": { "always": true, "strength": 0.5 },
+      "priors": { "ie": 0.6, "uk": 0.6, "us": 0.6, "mt": 0.6, "cy": 0.6 },
+      "templates": { "stock-spotlight": [{ "id": "approved-a", "approved": "a" }, { "id": "approved-b", "approved": "b" }] }
+    },
+    {
+      "id": "how-it-works",
+      "label": "How it works",
+      "topics": ["how-it-works"],
+      "claims": [],
+      "evidence": { "always": true, "strength": 0.5 },
+      "priors": { "ie": 0.6, "uk": 0.6, "us": 0.6, "mt": 0.6, "cy": 0.6 },
+      "templates": { "how-it-works": [{ "id": "approved-a", "approved": "a" }, { "id": "approved-b", "approved": "b" }] }
+    },
+    {
+      "id": "market-fact",
+      "label": "Market fact",
+      "topics": ["market-fact"],
+      "claims": [],
+      "evidence": { "always": true, "strength": 0.5 },
+      "priors": { "ie": 0.6, "uk": 0.6, "us": 0.6, "mt": 0.6, "cy": 0.6 },
+      "templates": { "market-fact": [{ "id": "approved-a", "approved": "a" }, { "id": "approved-b", "approved": "b" }] }
+    },
+    {
+      "id": "family-space",
+      "label": "Family space",
+      "about": "family space",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": ["people-carrier"],
+      "collections": ["family-7-seaters", "people-carriers", "eight-seaters", "alphard"],
+      "headline": "Room for the whole family",
+      "emoji": "🚐",
+      "tag": { "default": "#PeopleCarrier", "us": "#Minivan" },
+      "predicate": { "one": "seats {minSeatsWord} or more", "many": "seat {minSeatsWord} or more" },
+      "evidence": {
+        "any": [
+          { "fact": "seats", "gte": 7, "min": 0.5, "detail": "{name} with {seats} seats" },
+          { "facet": "people-carrier", "min": 0.5, "detail": ["{name} with {seats} seats", "{name}"] }
+        ],
+        "boost": [{ "featureAny": ["sliding door", "slide door", "power door"] }]
+      },
+      "priors": { "ie": 0.8, "uk": 0.6, "us": 0.3, "mt": 0.6, "cy": 0.55 },
+      "templates": {
+        "live-lots": [{ "id": "story", "layout": "live-story" }, { "id": "swipe", "layout": "live-swipe" }],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    },
+    {
+      "id": "efficiency",
+      "label": "Efficiency",
+      "about": "small and hybrid engines",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": ["hybrid", "ev", "kei"],
+      "collections": ["hybrid", "prius", "aqua", "hybrid-4wd", "kei-cars", "small-petrol", "city-hatchbacks"],
+      "headline": { "one": "Small and simple", "many": "Small engines, simple cars" },
+      "emoji": "⚡",
+      "predicate": { "one": "is {kinds}", "many": "are {kinds}" },
+      "evidence": {
+        "any": [
+          { "facet": "hybrid", "min": 0.5, "kind": ["a hybrid", "hybrids"], "detail": "{name} hybrid",
+            "headline": { "one": "Petrol-electric hybrid", "many": "Petrol-electric picks" }, "tag": "#Hybrid" },
+          { "facet": "ev", "min": 0.5, "kind": ["an electric car", "electric cars"], "detail": "electric {name}",
+            "headline": { "one": "Fully electric", "many": "Electric picks" }, "tag": "#EV" },
+          { "facet": "kei", "min": 0.5, "kind": ["a 660cc kei car", "660cc kei cars"], "detail": "{name} with a {cc}cc engine",
+            "headline": "660cc of clever", "tag": "#KeiCar" },
+          { "fact": "engineCc", "lte": 1300, "min": 0.5, "kind": ["a small-engined car", "small-engined cars"], "detail": "{name} with a {litres}-{litre} engine" }
+        ]
+      },
+      "priors": { "ie": 0.7, "uk": 0.55, "us": 0.25, "mt": 0.7, "cy": 0.85 },
+      "templates": {
+        "live-lots": [{ "id": "story", "layout": "live-story" }, { "id": "swipe", "layout": "live-swipe" }],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    },
+    {
+      "id": "adventure-4x4",
+      "label": "Adventure 4x4",
+      "about": "four-wheel drive",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": ["suv-4wd"],
+      "collections": ["4wd", "suv", "diesel-4x4", "hybrid-4wd", "land-cruiser", "jimny"],
+      "headline": "Ready for the weekend",
+      "emoji": "🏔️",
+      "tag": "#4x4",
+      "predicate": { "one": "has {drives}", "many": "have {drives}" },
+      "evidence": {
+        "any": [
+          { "fact": "drive", "match": "4WD|AWD|4x4|E-FOUR|full ?time|part ?time", "min": 0.5, "detail": "{name} with {drive}" }
+        ],
+        "boost": [{ "facet": "suv-4wd" }]
+      },
+      "priors": { "ie": 0.5, "uk": 0.6, "us": 0.7, "mt": 0.35, "cy": 0.5 },
+      "templates": {
+        "live-lots": [{ "id": "story", "layout": "live-story" }, { "id": "swipe", "layout": "live-swipe" }],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    },
+    {
+      "id": "enthusiast",
+      "label": "Enthusiast",
+      "about": "enthusiast cars",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": ["sports", "manual"],
+      "collections": ["sports", "manual", "manual-sports", "jdm-classics", "convertibles"],
+      "headline": "Built for the drive",
+      "headlineFrom": "model-library",
+      "emoji": "🏁",
+      "tag": "#JDM",
+      "listWithYear": true,
+      "predicate": { "one": "is {kinds}", "many": "are {kinds}" },
+      "evidence": {
+        "any": [
+          { "facet": "manual", "min": 0.5, "kind": ["a manual", "manuals"], "detail": ["{fullName} with a {gearbox}", "{fullName}"], "tag": "#SaveTheManuals" },
+          { "fact": "age", "gte": 25, "min": 0.5, "kind": ["a JDM classic", "JDM classics"], "detail": "{fullName}", "tag": "#JDMClassic",
+            "headline": { "one": "A JDM classic", "many": "Old-school JDM" } },
+          { "facet": "sports", "min": 0.5, "kind": ["a sports car", "sports cars"], "detail": "{fullName}" }
+        ]
+      },
+      "priors": { "ie": 0.5, "uk": 0.75, "us": 0.9, "mt": 0.4, "cy": 0.35 },
+      "templates": {
+        "live-lots": [
+          { "id": "story", "lines": [
+            "{headline} {emoji} {picks} {pred}, model years {yearSpan}.",
+            "?{lead}",
+            "{dayCount} {noun} go under the hammer in Japan on {day}. {Count} we'd look at first: {angleList}.",
+            "{deposit}",
+            "👉 {link}",
+            "{tags}"
+          ] },
+          { "id": "swipe", "layout": "live-swipe" }
+        ],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    },
+    {
+      "id": "city-compact",
+      "label": "City compact",
+      "about": "compact city cars",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": ["kei", "small-hatch"],
+      "collections": ["kei-cars", "city-hatchbacks", "small-petrol", "hatchbacks", "nbox"],
+      "headline": "Made for tight streets",
+      "emoji": "🏙️",
+      "tag": "#CityCar",
+      "predicate": { "one": "is {kinds}", "many": "are {kinds}" },
+      "evidence": {
+        "any": [
+          { "facet": "kei", "min": 0.5, "kind": ["a 660cc kei car", "660cc kei cars"], "detail": "{name} with a {cc}cc engine", "tag": "#KeiCar" },
+          { "facet": "small-hatch", "min": 0.5, "kind": ["a small hatchback", "small hatchbacks"], "detail": "{name}" },
+          { "all": [{ "fact": "engineCc", "lte": 1300 }, { "fact": "seats", "lte": 5 }], "min": 0.5,
+            "kind": ["a small car", "small cars"], "detail": "{name} with a {litres}-{litre} engine" }
+        ]
+      },
+      "priors": { "ie": 0.5, "uk": 0.6, "us": 0.45, "mt": 0.8, "cy": 0.6 },
+      "templates": {
+        "live-lots": [{ "id": "story", "layout": "live-story" }, { "id": "swipe", "layout": "live-swipe" }],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    },
+    {
+      "id": "condition",
+      "label": "Condition",
+      "about": "auction grades",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": [],
+      "headline": "Top marks from the auction house",
+      "emoji": "⭐",
+      "predicate": { "one": "is auction grade {gradeList}", "many": "are auction {gradeWord} {gradeList}" },
+      "evidence": {
+        "any": [
+          { "fact": "grade", "in": ["S", "6", "5"], "min": 0.5, "detail": ["{name} at auction grade {grade} with {km}", "{name} at auction grade {grade}"] }
+        ],
+        "boost": [{ "all": [{ "fact": "interiorGrade", "eq": "A" }, { "fact": "exteriorGrade", "eq": "A" }] }]
+      },
+      "priors": { "ie": 0.6, "uk": 0.6, "us": 0.6, "mt": 0.6, "cy": 0.65 },
+      "templates": {
+        "live-lots": [{ "id": "story", "layout": "live-story" }, { "id": "swipe", "layout": "live-swipe" }],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    },
+    {
+      "id": "equipment",
+      "label": "Equipment",
+      "about": "equipment",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": [],
+      "headline": { "one": "Look at the spec", "many": "Spec worth a closer look" },
+      "emoji": "✨",
+      "predicate": { "one": "comes with {featList}", "many": "come with extras like {featList}" },
+      "evidence": {
+        "any": [
+          { "namedFeatures": 2, "min": 0.5, "detail": "{name} with {features}" }
+        ]
+      },
+      "priors": { "ie": 0.55, "uk": 0.55, "us": 0.4, "mt": 0.55, "cy": 0.55 },
+      "templates": {
+        "live-lots": [{ "id": "story", "layout": "live-story" }, { "id": "swipe", "layout": "live-swipe" }],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    },
+    {
+      "id": "travel-camper",
+      "label": "Travel and camper",
+      "about": "vans and campers",
+      "topics": ["live-lots", "lot-spotlight", "stock-spotlight"],
+      "claims": ["van-camper"],
+      "collections": ["vans-campers", "hiace"],
+      "headline": "Room to roam",
+      "emoji": "🚐",
+      "tag": { "default": "#Campervan", "us": "#VanLife", "mt": "#Van" },
+      "predicate": { "one": "is {kinds}", "many": "are {kinds}" },
+      "evidence": {
+        "any": [
+          { "featureAny": ["camper", "camping", "bed kit", "pop-up roof", "pop up roof"], "min": 0.5, "kind": ["a camper", "campers"], "detail": "{name} camper" },
+          { "facet": "van-camper", "min": 0.5, "kind": ["a van or camper", "vans or campers"], "detail": "{name}" }
+        ]
+      },
+      "priors": { "ie": 0.45, "uk": 0.7, "us": 0.6, "mt": 0.45, "cy": 0.35 },
+      "templates": {
+        "live-lots": [{ "id": "story", "layout": "live-story" }, { "id": "swipe", "layout": "live-swipe" }],
+        "lot-spotlight": [{ "id": "story", "layout": "lot-story" }, { "id": "short", "layout": "lot-short" }],
+        "stock-spotlight": [{ "id": "story", "layout": "stock-story" }]
+      }
+    }
+  ]
+}

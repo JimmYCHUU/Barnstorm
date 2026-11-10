@@ -1,0 +1,20 @@
+[
+  {
+    "post_id": "2026-11-16-ie-live-lots-hybrid",
+    "idempotency_key": "91443542552aeeac9255584e149074ab08a9981a1c7d81297a05037cf0fa92ff",
+    "revision": 1,
+    "platform": "facebook",
+    "status": "scheduled",
+    "remote_id": "job-7f3a9c20",
+    "published_at": "2026-11-16T19:00:00.000Z"
+  },
+  {
+    "post_id": "2026-11-16-ie-live-lots-hybrid",
+    "idempotency_key": "91443542552aeeac9255584e149074ab08a9981a1c7d81297a05037cf0fa92ff",
+    "revision": 1,
+    "platform": "instagram",
+    "status": "scheduled",
+    "remote_id": "job-7f3a9c21",
+    "published_at": "2026-11-16T19:00:00.000Z"
+  }
+]

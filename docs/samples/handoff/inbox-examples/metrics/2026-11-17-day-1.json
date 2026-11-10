@@ -1,0 +1,28 @@
+[
+  {
+    "post_id": "2026-11-16-ie-live-lots-hybrid",
+    "platform": "facebook",
+    "collected_at": "2026-11-17T19:00:00Z",
+    "revision": 1,
+    "reach": 2140,
+    "impressions": 2690,
+    "likes": 37,
+    "comments": 6,
+    "shares": 4,
+    "saves": null,
+    "clicks": 58
+  },
+  {
+    "post_id": "2026-11-16-ie-live-lots-hybrid",
+    "platform": "instagram",
+    "collected_at": "2026-11-17T19:00:00Z",
+    "revision": 1,
+    "reach": 1310,
+    "impressions": 1755,
+    "likes": 88,
+    "comments": 5,
+    "shares": 9,
+    "saves": 21,
+    "clicks": null
+  }
+]

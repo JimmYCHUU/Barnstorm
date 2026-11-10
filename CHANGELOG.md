@@ -3,7 +3,31 @@
 All notable changes to Barnstorm. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and versions follow `MAJOR.MINOR.PATCH`.
 
-## [Unreleased]
+## [2.0.0] - 2026-11-10
+
+### Added
+- **Autopilot: Barnstorm now runs on its own.** On a server it plans each week, builds every post the day before it goes
+  out, picks the cars, the photos and the caption, checks everything, and hands each finished post to the publishing system
+  as a package with a manifest. Nobody has to press a button; the studio and every manual tool still work. (Jim, 10 Nov
+  2026: "BARNSTORM — Fully Autonomous Social Media Content Generation Engine".)
+- **No category twice in a week, whatever the theme is called.** Every car is classified (body, powertrain, gearbox) and a
+  post "claims" what most of its cars are; a Page never repeats a claim within seven days, so a Toyota post full of hybrids
+  counts as a hybrid post.
+- **Photos are checked by measurement, not by eye.** Sharpness, motion blur, compression and exposure are measured; Gemini
+  says whether a photo shows the outside of the whole car; auction photos with an auction-house watermark or label are
+  skipped (Jim, 10 Nov 2026: "Skip those photos which has the watermark of auction house").
+- **Number plates are found and blurred automatically.** A local plate detector and Gemini both look; everything either
+  finds is blurred into the photo before anything else uses it; both check the result; a photo they are unsure about is not
+  used.
+- **The caption is chosen automatically.** Several captions are written from the car's facts for different angles (family
+  space, efficiency, 4x4, enthusiast…), checked, scored for the market and the cars, and the best one is kept with the reason.
+- **Handoff packages** in the outbox: square pictures for Facebook, 4:5 and 3:4 pictures for Instagram, both captions, a
+  versioned `manifest.json` with checksums, provenance and the validation record; revisions and retractions; acks and
+  engagement metrics come back through the inbox.
+- **Learning from results**, bounded: once the publisher reports engagement, preferences shift a little toward what works;
+  rules and checks never change because of it.
+- **Server ready:** keys from the environment, Linux Chromium, a Dockerfile and a systemd unit; `node scripts/autopilot.js`
+  for `daemon`, `run-once`, `status`, `plan`, `build` and `reset`.
 
 ### Changed
 - **New lot card, from Jim's template.** The photo fills the top with the white Carbarn wordmark

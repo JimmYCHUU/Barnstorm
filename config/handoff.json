@@ -1,0 +1,6 @@
+{
+  "_about": "Where Barnstorm hands finished posts to the publisher (docs/PUBLISHER_INTEGRATION.md). Empty paths mean <data>/outbox and <data>/inbox; the BARNSTORM_OUTBOX and BARNSTORM_INBOX environment variables win over these. Relative paths start at the content-engine folder. The HTTP mirror's token is never kept here: set BARNSTORM_HANDOFF_TOKEN.",
+  "outbox": "",
+  "inbox": "",
+  "instagramJpegQuality": 0.92
+}

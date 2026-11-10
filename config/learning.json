@@ -1,0 +1,31 @@
+{
+  "_about": "Learning from engagement (lib/learning, docs/LEARNING_STRATEGY.md). Learning only adds a small, capped bonus to the planner's and the caption engine's scores; it never changes a rule, gate, privacy check or market restriction. enabled: false makes every bonus 0 at once. Values outside the code's hard limits are clamped.",
+  "_keys": {
+    "priorStrength": "k in the shrinkage weight n/(n+k): an effect from n posts counts n/(n+k) of its measured size. Floor 1.",
+    "priorSd": "spread of one post's log engagement ratio before data; also sets how far Thompson sampling explores.",
+    "maxPostLogRatio": "one post counts as at most e^x times (or 1/e^x of) its Page's usual rate, so a viral post cannot dominate.",
+    "maxEffect": "cap on any learned effect (log ratio). Hard limit 1.",
+    "maxPlanInfluence": "largest bonus or penalty, in planner score units. Hard limit 2.",
+    "maxCaptionInfluence": "largest bonus or penalty on a caption candidate's score. Hard limit 0.2.",
+    "reliabilityWeight": "share of the plan bonus given to build reliability (ready vs skipped).",
+    "minReach": "metrics snapshots that reached fewer people are ignored.",
+    "minAgeHours": "metrics snapshots taken sooner after the post went out are ignored.",
+    "windowDays": "only posts from the newest windowDays count (0 = all).",
+    "explore": "false turns Thompson sampling off: bonuses use the estimate itself."
+  },
+  "enabled": true,
+  "priorStrength": 5,
+  "priorSd": 0.5,
+  "maxPostLogRatio": 0.75,
+  "maxEffect": 0.5,
+  "maxPlanInfluence": 1.0,
+  "maxCaptionInfluence": 0.1,
+  "reliabilityWeight": 0.2,
+  "planWeights": { "collection": 0.5, "claim": 0.3, "topic": 0.2 },
+  "captionWeights": { "angle": 0.6, "angleClaim": 0.4 },
+  "minReach": 100,
+  "minAgeHours": 48,
+  "windowDays": 180,
+  "weights": { "likes": 1, "comments": 3, "shares": 4, "saves": 4, "clicks": 2 },
+  "explore": true
+}

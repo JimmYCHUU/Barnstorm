@@ -26,3 +26,6 @@ data/
 .impeccable/review/
 
 *.log
+
+# The plate-detection model is downloaded (and its SHA-256 checked) by npm run fetch-models
+models/*.onnx

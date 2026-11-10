@@ -1,0 +1,1296 @@
+{
+  "_about": "Vehicle categories for rotation. Every car gets three facets: body, powertrain and gearbox. A post 'claims' every facet value held by at least half its cars, and a Page may not have two posts with a shared claim within six days of each other (CONTENT_ROTATION_STRATEGY.md). Petrol, automatic and 'other' are defaults, never claims. Models are matched as whole words on the upper-cased model name with punctuation removed ('CR-V' is 'CR V'), first match wins, so put the specific names first. 'collections' says which claims a site category or theme is expected to make, for planning; the build checks the real cars. Hybrid follows the site's own fuel field (as its hybrid category does); only names that are always full hybrids override it. A sedan named WAGON or ESTATE is a wagon; a car named VAN is a van. sportTrims: a model or variant word that makes an everyday saloon, hatchback or wagon a sports car (never a people carrier, van or SUV).",
+  "facets": {
+    "body": [
+      "kei",
+      "van-camper",
+      "people-carrier",
+      "suv-4wd",
+      "sports",
+      "small-hatch",
+      "sedan",
+      "wagon",
+      "pickup",
+      "other"
+    ],
+    "powertrain": [
+      "hybrid",
+      "ev",
+      "diesel",
+      "petrol"
+    ],
+    "gearbox": [
+      "manual",
+      "auto"
+    ]
+  },
+  "neverClaim": [
+    "other",
+    "petrol",
+    "auto"
+  ],
+  "keiMaxCc": 660,
+  "models": [
+    {
+      "match": "FIGARO",
+      "body": "sports"
+    },
+    {
+      "match": "JIMNY SIERRA",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "PRIUS ALPHA",
+      "body": "wagon"
+    },
+    {
+      "match": "PRIUS PHV",
+      "body": "small-hatch"
+    },
+    {
+      "match": "DELICA D 5",
+      "body": "people-carrier"
+    },
+    {
+      "match": "DELICA D5",
+      "body": "people-carrier"
+    },
+    {
+      "match": "DELICA STAR WAGON",
+      "body": "van-camper"
+    },
+    {
+      "match": "LAND CRUISER",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "COROLLA CROSS",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "YARIS CROSS",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "COROLLA FIELDER",
+      "body": "wagon"
+    },
+    {
+      "match": "COROLLA TOURING",
+      "body": "wagon"
+    },
+    {
+      "match": "COROLLA SPORT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "CIVIC TYPE R",
+      "body": "sports"
+    },
+    {
+      "match": "IMPREZA WRX",
+      "body": "sports"
+    },
+    {
+      "match": "IMPREZA SPORT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "IMPREZA G4",
+      "body": "sedan"
+    },
+    {
+      "match": "LANCER EVOLUTION",
+      "body": "sports"
+    },
+    {
+      "match": "LEGACY B4",
+      "body": "sedan"
+    },
+    {
+      "match": "LEGACY TOURING",
+      "body": "wagon"
+    },
+    {
+      "match": "LEGACY OUTBACK",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "AXELA SPORT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "ATENZA WAGON",
+      "body": "wagon"
+    },
+    {
+      "match": "SKYLINE CROSSOVER",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "ALPHARD",
+      "body": "people-carrier"
+    },
+    {
+      "match": "VELLFIRE",
+      "body": "people-carrier"
+    },
+    {
+      "match": "NOAH",
+      "body": "people-carrier"
+    },
+    {
+      "match": "VOXY",
+      "body": "people-carrier"
+    },
+    {
+      "match": "ESQUIRE",
+      "body": "people-carrier"
+    },
+    {
+      "match": "ESTIMA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "SIENTA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "WISH",
+      "body": "people-carrier"
+    },
+    {
+      "match": "ISIS",
+      "body": "people-carrier"
+    },
+    {
+      "match": "GRANVIA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "GRAND HIACE",
+      "body": "people-carrier"
+    },
+    {
+      "match": "IPSUM",
+      "body": "people-carrier"
+    },
+    {
+      "match": "GAIA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "NADIA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "SERENA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "ELGRAND",
+      "body": "people-carrier"
+    },
+    {
+      "match": "LAFESTA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "PRESAGE",
+      "body": "people-carrier"
+    },
+    {
+      "match": "STEP WGN",
+      "body": "people-carrier"
+    },
+    {
+      "match": "STEPWGN",
+      "body": "people-carrier"
+    },
+    {
+      "match": "STEP WAGON",
+      "body": "people-carrier"
+    },
+    {
+      "match": "ODYSSEY",
+      "body": "people-carrier"
+    },
+    {
+      "match": "FREED",
+      "body": "people-carrier"
+    },
+    {
+      "match": "ELYSION",
+      "body": "people-carrier"
+    },
+    {
+      "match": "STREAM",
+      "body": "people-carrier"
+    },
+    {
+      "match": "MPV",
+      "body": "people-carrier"
+    },
+    {
+      "match": "PREMACY",
+      "body": "people-carrier"
+    },
+    {
+      "match": "BIANTE",
+      "body": "people-carrier"
+    },
+    {
+      "match": "LANDY",
+      "body": "people-carrier"
+    },
+    {
+      "match": "EXIGA",
+      "body": "people-carrier"
+    },
+    {
+      "match": "GRANDIS",
+      "body": "people-carrier"
+    },
+    {
+      "match": "CHARIOT",
+      "body": "people-carrier"
+    },
+    {
+      "match": "PRADO",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "RAV4",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "HARRIER",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "C HR",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CHR",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "RAIZE",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "HILUX SURF",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "FJ CRUISER",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "RUSH",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "KLUGER",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "VANGUARD",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "BB",
+      "body": "small-hatch"
+    },
+    {
+      "match": "X TRAIL",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "XTRAIL",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "JUKE",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "KICKS",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "DUALIS",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "MURANO",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "PATROL",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "SAFARI",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "TERRANO",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "VEZEL",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CR V",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CRV",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "ZR V",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "WR V",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "HR V",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CROSSROAD",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CX 3",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CX 30",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CX 5",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CX 7",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CX 8",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CX 60",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "MX 30",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "OUTLANDER",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "ECLIPSE CROSS",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "PAJERO",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "RVR",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "FORESTER",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "OUTBACK",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "XV",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "CROSSTREK",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "ESCUDO",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "VITARA",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "SX4",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "XBEE",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "BIGHORN",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "ROCKY",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "BEGO",
+      "body": "suv-4wd"
+    },
+    {
+      "match": "TERIOS",
+      "body": "suv-4wd"
+    },
+    {
+      "make": "LEXUS",
+      "match": "RX",
+      "body": "suv-4wd"
+    },
+    {
+      "make": "LEXUS",
+      "match": "NX",
+      "body": "suv-4wd"
+    },
+    {
+      "make": "LEXUS",
+      "match": "UX",
+      "body": "suv-4wd"
+    },
+    {
+      "make": "LEXUS",
+      "match": "LX",
+      "body": "suv-4wd"
+    },
+    {
+      "make": "LEXUS",
+      "match": "GX",
+      "body": "suv-4wd"
+    },
+    {
+      "make": "LEXUS",
+      "match": "LBX",
+      "body": "suv-4wd"
+    },
+    {
+      "make": "LEXUS",
+      "match": "RC",
+      "body": "sports"
+    },
+    {
+      "make": "LEXUS",
+      "match": "LC",
+      "body": "sports"
+    },
+    {
+      "make": "LEXUS",
+      "match": "SC",
+      "body": "sports"
+    },
+    {
+      "make": "LEXUS",
+      "match": "LS",
+      "body": "sedan"
+    },
+    {
+      "make": "LEXUS",
+      "match": "GS",
+      "body": "sedan"
+    },
+    {
+      "make": "LEXUS",
+      "match": "IS",
+      "body": "sedan"
+    },
+    {
+      "make": "LEXUS",
+      "match": "ES",
+      "body": "sedan"
+    },
+    {
+      "make": "LEXUS",
+      "match": "HS",
+      "body": "sedan"
+    },
+    {
+      "make": "LEXUS",
+      "match": "CT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "HIACE",
+      "body": "van-camper"
+    },
+    {
+      "match": "REGIUS",
+      "body": "van-camper"
+    },
+    {
+      "match": "TOWNACE",
+      "body": "van-camper"
+    },
+    {
+      "match": "TOWN ACE",
+      "body": "van-camper"
+    },
+    {
+      "match": "LITEACE",
+      "body": "van-camper"
+    },
+    {
+      "match": "LITE ACE",
+      "body": "van-camper"
+    },
+    {
+      "match": "COASTER",
+      "body": "van-camper"
+    },
+    {
+      "match": "CAMROAD",
+      "body": "van-camper"
+    },
+    {
+      "match": "CARAVAN",
+      "body": "van-camper"
+    },
+    {
+      "match": "NV350",
+      "body": "van-camper"
+    },
+    {
+      "match": "NV200",
+      "body": "van-camper"
+    },
+    {
+      "match": "VANETTE",
+      "body": "van-camper"
+    },
+    {
+      "match": "HOMY",
+      "body": "van-camper"
+    },
+    {
+      "match": "BONGO",
+      "body": "van-camper"
+    },
+    {
+      "match": "DELICA",
+      "body": "van-camper"
+    },
+    {
+      "match": "PROBOX",
+      "body": "van-camper"
+    },
+    {
+      "match": "SUCCEED",
+      "body": "van-camper"
+    },
+    {
+      "match": "AD VAN",
+      "body": "van-camper"
+    },
+    {
+      "match": "CIVILIAN",
+      "body": "van-camper"
+    },
+    {
+      "match": "ROSA",
+      "body": "van-camper"
+    },
+    {
+      "match": "QUICK DELIVERY",
+      "body": "van-camper"
+    },
+    {
+      "match": "HILUX",
+      "body": "pickup"
+    },
+    {
+      "match": "DATSUN",
+      "body": "pickup"
+    },
+    {
+      "match": "TITAN",
+      "body": "pickup"
+    },
+    {
+      "match": "DUTRO",
+      "body": "pickup"
+    },
+    {
+      "match": "CANTER",
+      "body": "pickup"
+    },
+    {
+      "match": "ELF",
+      "body": "pickup"
+    },
+    {
+      "match": "ATLAS",
+      "body": "pickup"
+    },
+    {
+      "match": "DYNA",
+      "body": "pickup"
+    },
+    {
+      "match": "TOYOACE",
+      "body": "pickup"
+    },
+    {
+      "match": "TRITON",
+      "body": "pickup"
+    },
+    {
+      "match": "NAVARA",
+      "body": "pickup"
+    },
+    {
+      "match": "SAFARI TRUCK",
+      "body": "pickup"
+    },
+    {
+      "match": "SKYLINE",
+      "body": "sports"
+    },
+    {
+      "match": "GT R",
+      "body": "sports"
+    },
+    {
+      "match": "GTR",
+      "body": "sports"
+    },
+    {
+      "match": "SILVIA",
+      "body": "sports"
+    },
+    {
+      "match": "180SX",
+      "body": "sports"
+    },
+    {
+      "match": "200SX",
+      "body": "sports"
+    },
+    {
+      "match": "FAIRLADY",
+      "body": "sports"
+    },
+    {
+      "match": "300ZX",
+      "body": "sports"
+    },
+    {
+      "match": "350Z",
+      "body": "sports"
+    },
+    {
+      "match": "370Z",
+      "body": "sports"
+    },
+    {
+      "match": "SUPRA",
+      "body": "sports"
+    },
+    {
+      "match": "CELICA",
+      "body": "sports"
+    },
+    {
+      "match": "MR2",
+      "body": "sports"
+    },
+    {
+      "match": "MR S",
+      "body": "sports"
+    },
+    {
+      "match": "86",
+      "body": "sports"
+    },
+    {
+      "match": "GR86",
+      "body": "sports"
+    },
+    {
+      "match": "GR YARIS",
+      "body": "sports"
+    },
+    {
+      "match": "GR COROLLA",
+      "body": "sports"
+    },
+    {
+      "match": "BRZ",
+      "body": "sports"
+    },
+    {
+      "match": "WRX",
+      "body": "sports"
+    },
+    {
+      "match": "RX 7",
+      "body": "sports"
+    },
+    {
+      "match": "RX7",
+      "body": "sports"
+    },
+    {
+      "match": "RX 8",
+      "body": "sports"
+    },
+    {
+      "match": "RX8",
+      "body": "sports"
+    },
+    {
+      "match": "ROADSTER",
+      "body": "sports"
+    },
+    {
+      "match": "MX 5",
+      "body": "sports"
+    },
+    {
+      "match": "NSX",
+      "body": "sports"
+    },
+    {
+      "match": "S2000",
+      "body": "sports"
+    },
+    {
+      "match": "INTEGRA",
+      "body": "sports"
+    },
+    {
+      "match": "PRELUDE",
+      "body": "sports"
+    },
+    {
+      "match": "CR X",
+      "body": "sports"
+    },
+    {
+      "match": "CRX",
+      "body": "sports"
+    },
+    {
+      "match": "CR Z",
+      "body": "sports"
+    },
+    {
+      "match": "SOARER",
+      "body": "sports"
+    },
+    {
+      "match": "GTO",
+      "body": "sports"
+    },
+    {
+      "match": "3000GT",
+      "body": "sports"
+    },
+    {
+      "match": "STARION",
+      "body": "sports"
+    },
+    {
+      "match": "COSMO",
+      "body": "sports"
+    },
+    {
+      "match": "LEVIN",
+      "body": "sports"
+    },
+    {
+      "match": "TRUENO",
+      "body": "sports"
+    },
+    {
+      "match": "SPRINTER TRUENO",
+      "body": "sports"
+    },
+    {
+      "match": "STAGEA",
+      "body": "wagon"
+    },
+    {
+      "match": "CROWN",
+      "body": "sedan"
+    },
+    {
+      "match": "MARK X",
+      "body": "sedan"
+    },
+    {
+      "match": "MARK II",
+      "body": "sedan"
+    },
+    {
+      "match": "MARK 2",
+      "body": "sedan"
+    },
+    {
+      "match": "CHASER",
+      "body": "sedan"
+    },
+    {
+      "match": "CRESTA",
+      "body": "sedan"
+    },
+    {
+      "match": "CAMRY",
+      "body": "sedan"
+    },
+    {
+      "match": "ALLION",
+      "body": "sedan"
+    },
+    {
+      "match": "PREMIO",
+      "body": "sedan"
+    },
+    {
+      "match": "CENTURY",
+      "body": "sedan"
+    },
+    {
+      "match": "CELSIOR",
+      "body": "sedan"
+    },
+    {
+      "match": "ARISTO",
+      "body": "sedan"
+    },
+    {
+      "match": "COROLLA AXIO",
+      "body": "sedan"
+    },
+    {
+      "match": "CEDRIC",
+      "body": "sedan"
+    },
+    {
+      "match": "GLORIA",
+      "body": "sedan"
+    },
+    {
+      "match": "FUGA",
+      "body": "sedan"
+    },
+    {
+      "match": "CIMA",
+      "body": "sedan"
+    },
+    {
+      "match": "LAUREL",
+      "body": "sedan"
+    },
+    {
+      "match": "SYLPHY",
+      "body": "sedan"
+    },
+    {
+      "match": "BLUEBIRD",
+      "body": "sedan"
+    },
+    {
+      "match": "ACCORD",
+      "body": "sedan"
+    },
+    {
+      "match": "INSPIRE",
+      "body": "sedan"
+    },
+    {
+      "match": "LEGEND",
+      "body": "sedan"
+    },
+    {
+      "match": "GRACE",
+      "body": "sedan"
+    },
+    {
+      "match": "ATENZA",
+      "body": "sedan"
+    },
+    {
+      "match": "MAZDA6",
+      "body": "sedan"
+    },
+    {
+      "match": "GALANT",
+      "body": "sedan"
+    },
+    {
+      "match": "CARINA",
+      "body": "sedan"
+    },
+    {
+      "match": "CORONA",
+      "body": "sedan"
+    },
+    {
+      "match": "CALDINA",
+      "body": "wagon"
+    },
+    {
+      "match": "AVENSIS",
+      "body": "wagon"
+    },
+    {
+      "match": "FIELDER",
+      "body": "wagon"
+    },
+    {
+      "match": "LEVORG",
+      "body": "wagon"
+    },
+    {
+      "match": "SHUTTLE",
+      "body": "wagon"
+    },
+    {
+      "match": "AIRWAVE",
+      "body": "wagon"
+    },
+    {
+      "match": "WINGROAD",
+      "body": "wagon"
+    },
+    {
+      "match": "JADE",
+      "body": "wagon"
+    },
+    {
+      "match": "MARK X ZIO",
+      "body": "wagon"
+    },
+    {
+      "match": "FIT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "JAZZ",
+      "body": "small-hatch"
+    },
+    {
+      "match": "YARIS",
+      "body": "small-hatch"
+    },
+    {
+      "match": "VITZ",
+      "body": "small-hatch"
+    },
+    {
+      "match": "AQUA",
+      "body": "small-hatch"
+    },
+    {
+      "match": "PRIUS",
+      "body": "small-hatch"
+    },
+    {
+      "match": "NOTE",
+      "body": "small-hatch"
+    },
+    {
+      "match": "MARCH",
+      "body": "small-hatch"
+    },
+    {
+      "match": "MICRA",
+      "body": "small-hatch"
+    },
+    {
+      "match": "TIIDA",
+      "body": "small-hatch"
+    },
+    {
+      "match": "CUBE",
+      "body": "small-hatch"
+    },
+    {
+      "match": "LEAF",
+      "body": "small-hatch"
+    },
+    {
+      "match": "AURA",
+      "body": "small-hatch"
+    },
+    {
+      "match": "MAZDA2",
+      "body": "small-hatch"
+    },
+    {
+      "match": "MAZDA3",
+      "body": "small-hatch"
+    },
+    {
+      "match": "DEMIO",
+      "body": "small-hatch"
+    },
+    {
+      "match": "AXELA",
+      "body": "small-hatch"
+    },
+    {
+      "match": "SWIFT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "SOLIO",
+      "body": "small-hatch"
+    },
+    {
+      "match": "IGNIS",
+      "body": "small-hatch"
+    },
+    {
+      "match": "BALENO",
+      "body": "small-hatch"
+    },
+    {
+      "match": "COLT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "MIRAGE",
+      "body": "small-hatch"
+    },
+    {
+      "match": "IMPREZA",
+      "body": "small-hatch"
+    },
+    {
+      "match": "AURIS",
+      "body": "small-hatch"
+    },
+    {
+      "match": "PASSO",
+      "body": "small-hatch"
+    },
+    {
+      "match": "BOON",
+      "body": "small-hatch"
+    },
+    {
+      "match": "ROOMY",
+      "body": "small-hatch"
+    },
+    {
+      "match": "TANK",
+      "body": "small-hatch"
+    },
+    {
+      "match": "THOR",
+      "body": "small-hatch"
+    },
+    {
+      "match": "JUSTY",
+      "body": "small-hatch"
+    },
+    {
+      "match": "PORTE",
+      "body": "small-hatch"
+    },
+    {
+      "match": "SPADE",
+      "body": "small-hatch"
+    },
+    {
+      "match": "RACTIS",
+      "body": "small-hatch"
+    },
+    {
+      "match": "CIVIC",
+      "body": "small-hatch"
+    },
+    {
+      "match": "INSIGHT",
+      "body": "small-hatch"
+    },
+    {
+      "match": "COROLLA",
+      "body": "small-hatch"
+    },
+    {
+      "match": "SPACIO",
+      "body": "small-hatch"
+    },
+    {
+      "match": "RUN X",
+      "body": "small-hatch"
+    },
+    {
+      "match": "COPEN",
+      "body": "sports"
+    },
+    {
+      "match": "S660",
+      "body": "sports"
+    },
+    {
+      "match": "BEAT",
+      "body": "sports"
+    },
+    {
+      "match": "CAPPUCCINO",
+      "body": "sports"
+    },
+    {
+      "match": "AZ 1",
+      "body": "sports"
+    }
+  ],
+  "bodyText": [
+    {
+      "re": "van|bus|truck|camper|cab chassis",
+      "body": "van-camper"
+    },
+    {
+      "re": "coupe|convertible|cabriolet|roadster|open",
+      "body": "sports"
+    },
+    {
+      "re": "minivan|mpv|people",
+      "body": "people-carrier"
+    },
+    {
+      "re": "suv|cross ?country|4x4|crossover",
+      "body": "suv-4wd"
+    },
+    {
+      "re": "sedan|saloon",
+      "body": "sedan"
+    },
+    {
+      "re": "hatch",
+      "body": "small-hatch"
+    },
+    {
+      "re": "pick ?up",
+      "body": "pickup"
+    }
+  ],
+  "smallHatchMaxCc": 1600,
+  "hybridModels": [
+    "E POWER",
+    "PRIUS",
+    "AQUA"
+  ],
+  "collections": {
+    "family-7-seaters": [
+      "people-carrier"
+    ],
+    "people-carriers": [
+      "people-carrier"
+    ],
+    "eight-seaters": [
+      "people-carrier"
+    ],
+    "alphard": [
+      "people-carrier"
+    ],
+    "hybrid": [
+      "hybrid"
+    ],
+    "prius": [
+      "small-hatch",
+      "hybrid"
+    ],
+    "aqua": [
+      "small-hatch",
+      "hybrid"
+    ],
+    "hybrid-4wd": [
+      "hybrid"
+    ],
+    "small-petrol": [
+      "small-hatch"
+    ],
+    "city-hatchbacks": [
+      "small-hatch"
+    ],
+    "hatchbacks": [
+      "small-hatch"
+    ],
+    "suv": [
+      "suv-4wd"
+    ],
+    "4wd": [
+      "suv-4wd"
+    ],
+    "land-cruiser": [
+      "suv-4wd"
+    ],
+    "diesel-4x4": [
+      "suv-4wd",
+      "diesel"
+    ],
+    "sports": [
+      "sports"
+    ],
+    "convertibles": [
+      "sports"
+    ],
+    "manual-sports": [
+      "sports",
+      "manual"
+    ],
+    "manual": [
+      "manual"
+    ],
+    "kei-cars": [
+      "kei"
+    ],
+    "jimny": [
+      "kei"
+    ],
+    "nbox": [
+      "kei"
+    ],
+    "vans-campers": [
+      "van-camper"
+    ],
+    "hiace": [
+      "van-camper"
+    ],
+    "wagons": [
+      "wagon"
+    ]
+  },
+  "sportTrims": [
+    "NISMO",
+    "TYPE R",
+    "STI",
+    "GR",
+    "GR SPORT",
+    "C C",
+    "CABRIOLET",
+    "CONVERTIBLE",
+    "SPYDER",
+    "SPIDER",
+    "RS TURBO"
+  ]
+}

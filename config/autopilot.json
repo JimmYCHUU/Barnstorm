@@ -1,0 +1,24 @@
+{
+  "_about": "The autopilot (AUTOMATION_ARCHITECTURE.md). Each Page posts at postAt in its own timezone (hypotheses to tune; the US posts at noon so its post lands before the next Japan auction day starts). A slot is built between buildLeadHours and minLeadHours before it goes out, and its ready package is re-checked revalidateLeadHours before. maxOptions: how many categories, themes or post types are tried for one slot before it is skipped. budgets: paid Gemini calls per slot and per day; when one runs out the slot is skipped, never finished with less care. infoFallback: when no vehicle post can be made safely, an information post (market fact) goes out instead.",
+  "enabled": true,
+  "tickSeconds": 60,
+  "markets": {
+    "ie": { "timezone": "Europe/Dublin", "postAt": "19:00" },
+    "uk": { "timezone": "Europe/London", "postAt": "19:00" },
+    "us": { "timezone": "America/New_York", "postAt": "12:00" },
+    "mt": { "timezone": "Europe/Malta", "postAt": "19:00" },
+    "cy": { "timezone": "Asia/Nicosia", "postAt": "19:00" }
+  },
+  "auctionTimezone": "Asia/Tokyo",
+  "auctionStartsAt": "09:00",
+  "buildLeadHours": 30,
+  "minLeadHours": 4,
+  "revalidateLeadHours": 3,
+  "minAuctionLeadHours": 3,
+  "maxOptions": 4,
+  "minCards": { "live-lots": 3 },
+  "infoFallback": true,
+  "budgets": { "slot": { "gemini": 60 }, "day": { "gemini": 500 } },
+  "jobs": { "leaseMinutes": 20, "maxAttempts": 3, "backoffMinutes": [15, 60] },
+  "photos": { "maxPhotosPerLot": 3, "maxYardPhotos": 8 }
+}

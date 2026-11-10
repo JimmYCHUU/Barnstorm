@@ -1,0 +1,307 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:barnstorm:schema:handoff-manifest:1",
+  "title": "Barnstorm handoff manifest, version 1",
+  "description": "One post handed from Barnstorm to the publisher: <outbox>/posts/<post_id>/manifest.json. Every path is relative to the package folder (the folder holding this manifest). Times are ISO 8601. See docs/PUBLISHER_INTEGRATION.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "post_id", "idempotency_key", "revision", "content_hash", "status", "ready_to_publish", "status_reason",
+    "generated_at", "market", "schedule", "content", "targets", "links", "vehicles", "validation", "generation", "files"],
+  "properties": {
+    "schema": { "const": "barnstorm.handoff.manifest" },
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+\\.[0-9]+$", "description": "1.x.y: minor versions only add optional fields." },
+    "post_id": { "$ref": "#/$defs/post_id" },
+    "idempotency_key": { "$ref": "#/$defs/sha256", "description": "sha256 of 'barnstorm|<market>|<plannedFor>|<slot id or post id>'. The same for every revision of the slot: publish at most once per key and platform." },
+    "revision": { "type": "integer", "minimum": 1, "description": "1, 2, ...: a new revision whenever the pictures, captions or schedule change. Older revision folders are kept." },
+    "content_hash": { "$ref": "#/$defs/sha256", "description": "Opaque: compare for equality only. Covers the pictures and captions." },
+    "status": { "enum": ["ready", "retracted"] },
+    "ready_to_publish": { "type": "boolean", "description": "true only when status is ready." },
+    "status_reason": { "type": ["string", "null"], "description": "Why the package was retracted; null when ready." },
+    "generated_at": { "$ref": "#/$defs/date_time", "description": "When this manifest was written." },
+    "market": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "page_name", "site", "locale", "country"],
+      "properties": {
+        "key": { "enum": ["ie", "uk", "us", "mt", "cy"] },
+        "page_name": { "type": "string", "minLength": 1, "description": "The Facebook Page and Instagram account name, e.g. Carbarn Ireland." },
+        "site": { "type": "string", "minLength": 1, "description": "The Page's website, e.g. carbarn.ie." },
+        "locale": { "type": "string", "pattern": "^[a-z]{2}-[A-Z]{2}$" },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2 (GB for the UK)." }
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["publish_at", "publish_at_utc", "timezone", "local_date", "not_after_utc"],
+      "properties": {
+        "publish_at": { "$ref": "#/$defs/date_time", "description": "Local time in the Page's timezone, with its offset." },
+        "publish_at_utc": { "$ref": "#/$defs/date_time_utc" },
+        "timezone": { "type": "string", "pattern": "^[A-Za-z_]+(/[A-Za-z0-9_+-]+)*$", "description": "IANA timezone of the Page." },
+        "local_date": { "$ref": "#/$defs/date" },
+        "not_after_utc": { "anyOf": [{ "$ref": "#/$defs/date_time_utc" }, { "type": "null" }], "description": "Never publish at or after this instant (the first car may already be sold). null: no limit." }
+      }
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "collection", "claims", "angle", "title"],
+      "properties": {
+        "type": { "type": "string", "minLength": 1, "description": "The topic: live-lots, lot-spotlight, stock-spotlight, how-it-works, market-fact." },
+        "collection": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["key", "label", "kind"],
+          "properties": {
+            "key": { "type": "string", "minLength": 1 },
+            "label": { "type": "string", "minLength": 1 },
+            "kind": { "enum": ["category", "theme"] }
+          }
+        },
+        "claims": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Vehicle facets most of the cars share, e.g. hybrid." },
+        "angle": { "type": ["string", "null"], "description": "The caption angle chosen, e.g. auction-day." },
+        "title": { "type": "string", "minLength": 1, "description": "A short human title for logs and dashboards; not for posting." }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [{ "$ref": "#/$defs/facebook_target" }, { "$ref": "#/$defs/instagram_target" }],
+      "items": false
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rel", "url", "label"],
+        "properties": {
+          "rel": { "enum": ["listing", "vehicle", "site"] },
+          "url": { "type": "string", "format": "uri" },
+          "label": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "vehicles": {
+      "type": "array",
+      "description": "One entry per card picturing a vehicle. A stock post shows the same car on several cards, so ref can repeat.",
+      "items": { "$ref": "#/$defs/vehicle" }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passed", "checked_at", "checks"],
+      "properties": {
+        "passed": { "const": true },
+        "checked_at": { "$ref": "#/$defs/date_time" },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "result", "message"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "result": { "enum": ["pass", "warn", "fail", "skip"] },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "engine_version", "design_version", "caption_selection", "plan", "ai_usage"],
+      "properties": {
+        "engine": { "const": "barnstorm" },
+        "engine_version": { "type": "string", "minLength": 1 },
+        "design_version": { "type": ["integer", "null"], "minimum": 1 },
+        "caption_selection": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["candidate_id", "angle", "score", "runner_up", "reasoning"],
+          "properties": {
+            "candidate_id": { "type": ["string", "null"] },
+            "angle": { "type": ["string", "null"] },
+            "score": { "type": ["number", "null"] },
+            "runner_up": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": ["candidate_id", "angle", "score"],
+              "properties": {
+                "candidate_id": { "type": ["string", "null"] },
+                "angle": { "type": ["string", "null"] },
+                "score": { "type": ["number", "null"] }
+              }
+            },
+            "reasoning": { "type": ["string", "null"] }
+          }
+        },
+        "plan": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["slot_id", "score"],
+          "properties": {
+            "slot_id": { "type": "string", "minLength": 1 },
+            "score": { "type": ["number", "null"] }
+          }
+        },
+        "ai_usage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gemini_calls", "est_cost_usd"],
+          "properties": {
+            "gemini_calls": { "type": "integer", "minimum": 0 },
+            "est_cost_usd": { "type": ["number", "null"], "minimum": 0 }
+          }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every file of this revision's folder (pictures, caption files, README) with its size and SHA-256.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "bytes", "sha256"],
+        "properties": {
+          "path": { "type": "string", "pattern": "^r[0-9]+/[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$" },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "sha256": { "$ref": "#/$defs/sha256" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "ready" } } },
+      "then": { "properties": { "ready_to_publish": { "const": true } } },
+      "else": { "properties": { "ready_to_publish": { "const": false }, "status_reason": { "type": "string", "minLength": 1 } } }
+    }
+  ],
+  "$defs": {
+    "post_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,199}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "format": "date" },
+    "date_time": { "type": "string", "format": "date-time" },
+    "date_time_utc": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "path", "mime", "width", "height", "bytes", "sha256", "alt_text"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1, "maximum": 10, "description": "Position in the post, from 1." },
+        "path": { "type": "string" },
+        "mime": { "enum": ["image/png", "image/jpeg"] },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "bytes": { "type": "integer", "minimum": 1 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "alt_text": { "type": "string", "minLength": 1, "maxLength": 1000, "description": "Built from the listing facts (year, make, model, grade, auction day)." }
+      }
+    },
+    "square_png": {
+      "allOf": [{ "$ref": "#/$defs/media" }],
+      "properties": {
+        "path": { "pattern": "^r[0-9]+/facebook/[0-9]{2}\\.png$" },
+        "mime": { "const": "image/png" },
+        "width": { "const": 1080 },
+        "height": { "const": 1080 }
+      }
+    },
+    "four_five_jpeg": {
+      "allOf": [{ "$ref": "#/$defs/media" }],
+      "properties": {
+        "path": { "pattern": "^r[0-9]+/instagram/[0-9]{2}\\.jpg$" },
+        "mime": { "const": "image/jpeg" },
+        "width": { "const": 1080 },
+        "height": { "const": 1350 }
+      }
+    },
+    "three_four_png": {
+      "allOf": [{ "$ref": "#/$defs/media" }],
+      "properties": {
+        "path": { "pattern": "^r[0-9]+/instagram-3x4/[0-9]{2}\\.png$" },
+        "mime": { "const": "image/png" },
+        "width": { "const": 1080 },
+        "height": { "const": 1440 }
+      }
+    },
+    "caption": { "type": "string", "minLength": 1 },
+    "hashtags": { "type": "array", "items": { "type": "string", "pattern": "^#[^\\s#]+$" }, "description": "Already in the caption; listed for reference, never append them again." },
+    "facebook_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "caption", "hashtags", "media"],
+      "properties": {
+        "platform": { "const": "facebook" },
+        "caption": { "$ref": "#/$defs/caption" },
+        "hashtags": { "$ref": "#/$defs/hashtags" },
+        "media": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "$ref": "#/$defs/square_png" }, "description": "1080x1080 PNGs, in posting order." }
+      }
+    },
+    "instagram_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platform", "caption", "hashtags", "media", "media_alternates"],
+      "properties": {
+        "platform": { "const": "instagram" },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 2200 },
+        "hashtags": { "allOf": [{ "$ref": "#/$defs/hashtags" }], "maxItems": 30 },
+        "media": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "$ref": "#/$defs/four_five_jpeg" }, "description": "1080x1350 (4:5) JPEGs, in posting order: what the Instagram API accepts." },
+        "media_alternates": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["3x4"],
+          "properties": {
+            "3x4": { "type": "array", "minItems": 1, "maxItems": 10, "items": { "$ref": "#/$defs/three_four_png" }, "description": "The 1080x1440 (3:4) originals, for tools that accept 3:4." }
+          }
+        }
+      }
+    },
+    "vehicle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "kind", "title", "year", "make", "model", "grade", "odometer_km", "auction_date", "auction_house", "url", "card_index", "image_provenance", "privacy"],
+      "properties": {
+        "ref": { "type": "string", "minLength": 1, "description": "The lot id, or stock-<id> for Carbarn's own stock." },
+        "kind": { "enum": ["auction-lot", "stock"] },
+        "title": { "type": "string", "minLength": 1 },
+        "year": { "type": ["integer", "null"] },
+        "make": { "type": ["string", "null"] },
+        "model": { "type": ["string", "null"] },
+        "grade": { "type": ["string", "null"], "description": "The auction grade, e.g. 4.5 or S." },
+        "odometer_km": { "type": ["integer", "null"], "minimum": 0 },
+        "auction_date": { "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }], "description": "Japan date of the auction; null for stock." },
+        "auction_house": { "type": ["string", "null"] },
+        "url": { "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }] },
+        "card_index": { "type": "integer", "minimum": 1, "maximum": 10, "description": "The media index (from 1) of the card showing this vehicle." },
+        "image_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["source", "source_url", "auction_house", "watermark_check", "checked_by"],
+          "properties": {
+            "source": { "enum": ["auction", "carbarn-yard"] },
+            "source_url": { "anyOf": [{ "type": "string", "format": "uri" }, { "type": "null" }] },
+            "auction_house": { "type": ["string", "null"] },
+            "watermark_check": { "enum": ["none-detected", "not-applicable"], "description": "Auction photos with any auction-house watermark are never used." },
+            "checked_by": { "type": ["string", "null"] }
+          }
+        },
+        "privacy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["regions_redacted", "verified", "detectors"],
+          "properties": {
+            "regions_redacted": { "type": "integer", "minimum": 0 },
+            "verified": { "const": true },
+            "detectors": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          }
+        }
+      }
+    }
+  }
+}

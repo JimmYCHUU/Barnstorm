@@ -1,0 +1,19 @@
+{
+  "_about": "Number plates and VIN plates are found by two detectors (the local plate model and Gemini), redacted into a new file and checked again; a photo is used only when both agree nothing can be read. local: the plate model (MIT, open-image-models), fetched by \"npm run fetch-models\" and checked against sha256; detectThreshold is kept low because extra redaction is cheap; verifyThreshold is for re-checking a redacted photo. gemini.model reads the photo (about US$0.001 a call). pad: how far a region reaches past a detected box (fractions of its width and height, at least minPad pixels). coverNeeded: the share of a plate found after redaction that must lie inside a redacted region. escalateFactor: how much the regions grow on the second and last try.",
+  "local": {
+    "model": "models/yolo-v9-t-640-license-plates-end2end.onnx",
+    "url": "https://github.com/ankandrew/open-image-models/releases/download/assets/yolo-v9-t-640-license-plates-end2end.onnx",
+    "sha256": "c3c1026ca7d0585dd88084d68182dd897113712fa734ae1557ca70174440c076",
+    "licence": "MIT",
+    "inputSize": 640,
+    "detectThreshold": 0.15,
+    "verifyThreshold": 0.35
+  },
+  "gemini": {
+    "model": "gemini-3.8-flash"
+  },
+  "pad": { "padX": 0.2, "padY": 0.35, "minPad": 6 },
+  "coverNeeded": 0.9,
+  "escalateFactor": 1.5,
+  "redact": { "quality": 0.92, "blurPx": 6, "featherPx": 2 }
+}

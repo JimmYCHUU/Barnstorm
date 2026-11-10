@@ -13,8 +13,44 @@ The name lives in `config/app.json`; change it there and it changes in the app, 
 
 ---
 
+## Autopilot: Barnstorm on its own (server)
+
+Since 10 Nov 2026 Barnstorm can run with nobody watching. On a server it plans the current and next week for all five
+Pages, builds each post 30 to 4 hours before it goes out, chooses the cars, photos and caption, checks everything, and
+hands each finished post to the publishing system as a package in the **outbox**. It never posts to Facebook or Instagram
+itself: the publisher (another developer's system, on Upload-Post) does.
+
+| | |
+|---|---|
+| Run it | `node scripts/autopilot.js daemon` (the autopilot plus this web UI), or Docker: see `Dockerfile`, or systemd: `deploy/barnstorm.service` |
+| Keys | `GEMINI_API_KEY` in the environment (photo inspection, plate checks, sharpening, the Instagram hall). `ANTHROPIC_API_KEY` is optional. See `deploy/barnstorm.env.example`. |
+| First time | `npm ci && npm run fetch-models` (the plate detector, 7.8 MB, checksum-checked); on Linux without Chrome: `npx playwright-core install --with-deps chromium` |
+| What it made | `node scripts/autopilot.js status`; the Plan and Posts screens; packages in `data/outbox/posts/<post id>/` |
+| One cycle now | `node scripts/autopilot.js run-once` |
+| Preview a plan | `node scripts/autopilot.js plan 2026-11-23` (nothing saved) |
+| Build a slot now | `node scripts/autopilot.js build 2026-11-23-ie-mon` |
+| Publisher guide | [docs/PUBLISHER_INTEGRATION.md](docs/PUBLISHER_INTEGRATION.md), schemas in `docs/schemas/`, a sample package in `docs/samples/handoff/` |
+
+What it does on its own, and the documents that explain each part:
+
+- **Plans** without repeating a vehicle category on a Page within seven days, judged by the actual cars, not the theme
+  name ([CONTENT_ROTATION_STRATEGY](docs/CONTENT_ROTATION_STRATEGY.md)).
+- **Checks photos** by measurement (focus, motion blur, compression, exposure), skips auction photos with an
+  auction-house watermark, blurs number plates and VINs found by two detectors and checks the result, and refuses a photo
+  when unsure ([IMAGE_QUALITY_AND_PRIVACY](docs/IMAGE_QUALITY_AND_PRIVACY.md)).
+- **Chooses the caption** from truthful, audience-aware candidates ([CAPTION_INTELLIGENCE](docs/CAPTION_INTELLIGENCE.md)).
+- **Approves only what passes every gate**, tries alternatives when something fails, and skips a slot with its reasons
+  when nothing is safe ([AUTOMATED_QA](docs/AUTOMATED_QA.md)).
+- **Learns, within bounds,** from the engagement the publisher reports ([LEARNING_STRATEGY](docs/LEARNING_STRATEGY.md)).
+
+The whole design: [PRD](docs/PRD.md) · [architecture](docs/AUTOMATION_ARCHITECTURE.md) · [brainstorming](docs/BRAINSTORMING.md) ·
+[audit](docs/PROJECT_AUDIT.md) · [TDD](docs/TDD_STRATEGY.md) · [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
+
+The manual routine below still works exactly as before, for any post you want to make or change by hand.
+
 ## Table of contents
 
+- [Autopilot](#autopilot-barnstorm-on-its-own-server)
 - [Start it](#start-it)
 - [The weekly routine](#the-weekly-routine-about-15-minutes-a-day)
 - [What each post can be](#what-each-post-can-be)
@@ -130,7 +166,7 @@ An optional **Gemini API key** (from aistudio.google.com/apikey) sharpens soft p
 
 ## For a developer
 
-- Run `npm test` for 187 tests (including browser smoke tests of every screen), using Node's built-in runner.
+- Run `npm test` for 417 tests (including browser smoke tests of every screen, the planner simulations and the photo pipeline), using Node's built-in runner.
 - Run `node scripts/check-sources.js` for a live check of all five sites.
 - Run `node scripts/e2e.mjs <dataDir> <date> <topic> <market[:category]>…` to build against live data.
 - Run `npm run check-private` before every push, or enable the hook once with `git config core.hooksPath .githooks`. `data/` and every secret stay on this computer.

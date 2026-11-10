@@ -1,0 +1,22 @@
+{
+  "_about": "How the autopilot planner scores a week (CONTENT_ROTATION_STRATEGY.md). A slot's score is the weighted sum of its parts (each 0 to 1) plus any learned bonus, minus penalties. Hard rules are not here: no shared category claim on a Page within claimDays (7 = six days either side), no repeated collection on a Page within collectionDays, and a collection with fewer than minLots live lots is not planned. relevance priors are hypotheses until publisher metrics exist: a site's own Popular categories are ranked by their order on the site (categoryTop, then down by categoryStep to categoryFloor), themes start at 'theme', and 'overrides' sets a value per Page.",
+  "weights": { "relevance": 3, "freshness": 2, "claimFreshness": 1.5, "availability": 1.5, "business": 1 },
+  "penalties": { "rotation21": 4, "sameDayCollection": 3, "sameDayClaim": 1, "brandRepeat": 1.5, "topicFallback": 2, "infoFallback": 8 },
+  "windows": { "claimDays": 7, "collectionDays": 7, "rotationDays": 21, "freshnessCapDays": 42, "claimFreshnessCapDays": 21 },
+  "minLots": 12,
+  "availabilityShortlist": 14,
+  "relevance": {
+    "categoryTop": 1.0,
+    "categoryStep": 0.08,
+    "categoryFloor": 0.6,
+    "theme": 0.55,
+    "overrides": {
+      "ie": { "eight-seaters": 0.8, "alphard": 0.7, "hybrid-4wd": 0.65, "aqua": 0.6, "prius": 0.6 },
+      "uk": { "jimny": 0.75, "nbox": 0.7, "jdm-classics": 0.7, "manual-sports": 0.7, "hiace": 0.65 },
+      "us": { "jdm-classics": 0.95, "manual-sports": 0.9, "land-cruiser": 0.8, "convertibles": 0.7 },
+      "mt": { "hatchbacks": 0.75, "aqua": 0.7, "nearly-new": 0.65 },
+      "cy": { "aqua": 0.75, "prius": 0.7, "nearly-new": 0.7, "hybrid-4wd": 0.65 }
+    }
+  },
+  "business": { "stock-spotlight": 0.5 }
+}

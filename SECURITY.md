@@ -34,6 +34,23 @@ around. If you find one broken, please report it (see below).
   `%APPDATA%\CarbarnContentEngine\secrets.json` on this computer, never in the project, and never
   in a posting pack or a log.
 
+## The autopilot (since 10 Nov 2026)
+
+- **It never publishes.** In autonomous mode Barnstorm only writes packages to the outbox; the publishing system posts them.
+  The Graph API code above is reached only by the manual **Publish now** button.
+- **Photos are redacted before they are sent anywhere.** Number plates and VINs found by the local detector or Gemini are
+  blurred into a new file first; sharpening and the Instagram hall are sent that file. Gemini also *reads* the original
+  listing photo to find plates and watermarks (detection, not editing); that photo is already public on the Carbarn sites.
+- **Watermarks are never removed**; an auction photo with an auction-house watermark is not used at all.
+- **Keys on a server** come from the environment (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`) or the secrets file at `CE_SECRETS`,
+  never the project folder. `deploy/barnstorm.env.example` shows the variables; the real file stays out of git
+  (`check-private` refuses it, and any Google API key in a tracked file).
+- **The handoff HTTP mirror** (`/api/handoff/*`) answers only the loopback address unless `BARNSTORM_HANDOFF_TOKEN` is set;
+  with it set, every request needs `Authorization: Bearer <token>`. The files in the outbox are the contract; the mirror is a
+  convenience.
+- **The UI has no login.** It listens on 127.0.0.1 unless `HOST` is set (inside a container whose port is published only to
+  localhost). Reach it through an SSH tunnel.
+
 ## What is stored on the computer that runs it
 
 Every post and every version of it (the cards, the captions, the square and 3:4 pictures), the
