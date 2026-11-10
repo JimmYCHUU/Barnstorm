@@ -46,7 +46,7 @@ Each gate records `pass`/`fail` with a plain message; all must pass.
 | Warning | Autonomous meaning |
 |---|---|
 | auction-photo, low-res, sharpened, hero-photo, few-cards | **evidence**: answered by the rights, quality, enhancement, hero-view and cards gates |
-| hall-drawn, sharpen-failed, hall-failed | **ok**: the Gemini hall is placement-checked when made; a failed sharpen or hall uses the original or the free fill |
+| hall-drawn, sharpen-failed, hall-failed | **ok**: the Gemini hall is placement-checked when made; a failed sharpen or hall uses the original or navy bands |
 | km-suspect, us-age, cy-age, duplicate-lot, spelling, hashtags, counts-stale | **fail**: nobody can check them, so the post is not made |
 | anything not listed | **fail** (a new warning is never waved through) |
 

@@ -62,12 +62,13 @@ window.placePhoto = function (stage, photo) {
 window.esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Elements tagged data-fit="name" must not overflow their box: a line a little too long is first set smaller, down to
-// 80% of its size, and only then reported. The card must not overflow 1080x1080.
+// 80% of its size (or its data-min), and only then reported. The card must not overflow 1080x1080.
 window.measure = function () {
   const over = [];
   for (const el of document.querySelectorAll('[data-fit]')) {
     const base = parseFloat(getComputedStyle(el).fontSize);
-    for (let size = base; el.scrollWidth > el.clientWidth + 1 && size > base * 0.8;) { size -= 1; el.style.fontSize = `${size}px`; }
+    const floor = base * (parseFloat(el.dataset.min) || 0.8);   // data-min: how far this line may shrink (0.8 unless set)
+    for (let size = base; el.scrollWidth > el.clientWidth + 1 && size > floor;) { size -= 1; el.style.fontSize = `${size}px`; }
     if (el.scrollWidth > el.clientWidth + 1) over.push(el.dataset.fit);
   }
   for (const el of document.querySelectorAll('[data-box]')) {

@@ -14,7 +14,10 @@
      band below, so the car is never zoomed in to fill the taller picture ("The vehicle gets cutts out in the instagram post";
      "How about place the picture in the middle"). Both bands keep clear of the 45 px a 4:5 upload trims off.
      The bar and the hook chip are set in Manrope, Carbarn's brand font, as in the template ("Change the box fonts to carbarn's
-     branding font"). */
+     branding font").
+     The car's price range sits where the template had its price, at the right of the name row (Jim, 10 Nov 2026: "A price range
+     should be in the picture"): the website's "Japan auction sold prices" for this exact variant, labelled so it never reads as
+     the price in the buyer's country. */
   .card{grid-template-rows:900px 1fr}
   .photo{background:var(--navy)}
   .frame{position:absolute;inset:0;overflow:hidden}
@@ -23,6 +26,11 @@
     box-shadow:0 6px 18px rgba(0,0,0,.28)}
   .bar{border-top:6px solid var(--edge);padding:0 48px;display:grid;align-content:center;gap:14px;min-width:0;overflow:hidden}
   .model{font:700 46px/1.12 var(--m);letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-width:0}
+  .top .model{flex:1;min-width:0}
+  .price{flex:none;text-align:right;white-space:nowrap}
+  .price small{display:block;font:600 17px/1 var(--m);color:var(--label);margin-bottom:7px}
+  .price b{display:block;font:800 34px/1 var(--m);letter-spacing:-.01em}
   .row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-width:0}
   .chips{display:flex;gap:14px;flex:none}
   .tag{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 18px;background:#fff;color:var(--navy);border-radius:10px;
@@ -44,21 +52,22 @@
   .ig .flip .hook{right:56px}
   .ig .bar{padding:0 56px 24px;gap:16px}
   .ig .model{font-size:54px}
+  .ig .price small{font-size:19px;margin-bottom:8px}
+  .ig .price b{font-size:36px}
+  .ig .top:has(.price) .model{font-size:50px}   /* beside a price range the name is set a little smaller */
   .ig .tag{height:60px;padding:0 22px;font-size:30px}
   .ig .tag small{font-size:24px}
   .ig .tag svg{width:34px;height:34px}
   .ig .when{font-size:29px}
-  /* Instagram with the wall carried on above the photo (fill.js): the photo sits on the bar as on Facebook, the hook on it */
-  .photo .fill{position:absolute;left:0;top:0;width:1080px;height:1200px;filter:var(--lift)}   /* the same lift as the photo, so no line shows */
-  .filled img.car{-webkit-mask-image:linear-gradient(#0000,#000 16px);mask-image:linear-gradient(#0000,#000 16px)}   /* the photo's top edge melts into the fill */
-  .ig .filled .hook{bottom:32px}
-  /* Instagram with the hall drawn by Gemini (lib/extend.js): its 4:5 canvas is 75 px taller than the photo area at each end, and the
-     photo sits in the middle of it, both edges melting into the drawn hall */
-  .photo .hall{top:-75px;height:1350px}
+  /* The hall drawn by Gemini (lib/extend.js): its 4:5 canvas sits behind the photo area (placed by wholePhoto), the photo in the
+     middle of it, both edges melting into the drawn hall */
+  .photo .hall{position:absolute;left:0;width:1080px;height:1350px}
+  /* Facebook without a hall: the photo sits on the bar and the logo goes in the navy band above it */
+  html:not(.ig) .band .brand{top:12px}
   .hall-drawn img.car{-webkit-mask-image:linear-gradient(#0000,#000 24px,#000 calc(100% - 24px),#0000);mask-image:linear-gradient(#0000,#000 24px,#000 calc(100% - 24px),#0000)}
 </style>
 <script src="shared.js"></script>
-<script src="fill.js"></script>
+<script src="label.js"></script>
 </head>
 <body>
 <div class="card" id="card"></div>
@@ -71,54 +80,42 @@
   // Where the logo goes (Jim, 2 Nov 2026: "If the logo ovelaps with the cars body or any part then it will reflect the position to
   // oppsite side"): the first calm spot of top right, top left, then the same corners a little lower (below the labels auction
   // houses print in a top corner, which must not be covered); if none is calm, the calmest. "Calm" is a busyness of 1.5 or less:
-  // plain wall. Measured as the square card shows the photo, so both formats agree; Instagram keeps the logo in its band.
-  function quietCorner(img, photo) {
+  // plain wall. Measured on the whole photo in the middle of the Facebook photo area, so both formats agree.
+  function quietCorner(img) {
     if (!img?.naturalWidth) return { side: 'right', low: false };
-    const at = window.fitPhoto(img.naturalWidth, img.naturalHeight, 1080, 900, photo);
+    const at = window.fitPhoto(img.naturalWidth, img.naturalHeight, 1080, 900, { fit: 'contain' }), top = Math.ceil(at.top);
+    // only the part of each spot that lies on the photo is measured; above it is the hall or the band, not the photo's edge
+    const spot = (x, y) => ({ x, y: Math.max(y, top), w: 256, h: y + 90 - Math.max(y, top) });
     const spots = [['right', false], ['left', false], ['right', true], ['left', true]].map(([side, low]) =>
-      ({ side, low, busy: window.busyness(img, at, { x: side === 'right' ? 788 : 36, y: low ? 116 : 28, w: 256, h: 90 }) }));
+      ({ side, low, busy: window.busyness(img, at, spot(side === 'right' ? 788 : 36, low ? 116 : 28)) }));
     return spots.find((s) => s.busy <= 1.5) || spots.reduce((a, b) => (b.busy < a.busy ? b : a));
   }
 
-  // Instagram: the whole photo on the bar, with the space above filled with more of the hall's own wall (Jim, 2 Nov 2026: "expand
-  // the background with the pixels around it. intelligent fill"). A photo with an auction label touching its top edge keeps
-  // Carbarn navy bands, the photo in the middle, as the fill would draw the label on up the picture. A fill worked out before
-  // (photo.fillSrc) is reused; a new one is left in window.__fill for the renderer to keep. With a hall Gemini drew around the photo
-  // (photo.hallSrc), the photo goes in the middle instead, so the car sits in the middle of the picture.
-  async function instagramPhoto(el, stage, img, photo) {
+  // The whole photo on both formats, never zoomed in or cut (Jim: "The vehicle gets cutts out", of Instagram on 2 Nov and of
+  // Facebook on 10 Nov 2026). With a hall Gemini drew around it (photo.hallSrc) the photo sits in the middle and the hall carries on
+  // above and below; the hall's 4:5 canvas (1080x1350) has the photo in its middle, so it is drawn (area - 1350) / 2 px up. Without
+  // one, or under an auction label at the photo's top edge: on Instagram navy bands above and below, the photo in the middle; on
+  // Facebook the photo sits on the bar and the navy band above it holds the logo, so the bar keeps the template's size.
+  // (A free content-aware fill was used until 10 Nov 2026; Jim: "the content aware fill seems so bad".)
+  async function wholePhoto(el, stage, img, photo, ig) {
     await new Promise((r) => (img.complete && img.naturalWidth ? r() : (img.onload = img.onerror = r)));
-    const whole = (anchor) => window.fitPhoto(img.naturalWidth || 1, img.naturalHeight || 1, 1080, 1200, { ...photo, fit: 'contain', anchor });
-    const label = img.naturalWidth && window.labelAtTop(img, whole('bottom'));
-    // Gemini's hall (above and below), the car in the middle
-    if (photo.hallSrc && !label) {
-      const placed = await window.placePhoto(stage, { ...photo, fit: 'contain' });
-      const hall = Object.assign(new Image(), { src: photo.hallSrc, className: 'fill hall' });
-      await new Promise((r) => (hall.onload = hall.onerror = r));
-      el.querySelector('.photo').prepend(hall);
-      el.classList.add('hall-drawn');
-      return { ...placed, filled: false, hall: true };
+    const H = ig ? 1200 : 900, nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+    // The hall lines up on Facebook only for a photo as wide as the card in both shapes: 6:5 or wider (every auction photo is 4:3).
+    const hall = !!photo.hallSrc && !!img.naturalWidth && (ig || nw / nh >= 1.2) && !window.labelAtTop(img, window.fitPhoto(nw, nh, 1080, H, { fit: 'contain' }));
+    const placed = await window.placePhoto(stage, { ...photo, fit: 'contain', anchor: hall || ig ? undefined : 'bottom' });
+    if (!hall) {
+      if (!ig) el.classList.add('band');
+      return { ...placed, hall: false };
     }
-    const fill = img.naturalWidth && !photo.noFill && !label;
-    const placed = await window.placePhoto(stage, { ...photo, fit: 'contain', anchor: fill ? 'bottom' : undefined });
-    if (!fill) return { ...placed, filled: false };
-    let back;
-    if (photo.fillSrc) {
-      back = Object.assign(new Image(), { src: photo.fillSrc });
-      await new Promise((r) => (back.onload = back.onerror = r));
-    } else {
-      const at = whole('bottom');
-      const boxes = (photo.blur || []).map((b) => ({ x: at.left + b.x / 100 * at.dw, y: at.top + b.y / 100 * at.dh, w: b.w / 100 * at.dw, h: b.h / 100 * at.dh,
-        pts: b.pts?.map((p) => ({ x: at.left + p.x / 100 * at.dw, y: at.top + p.y / 100 * at.dh })) }));
-      back = window.fillAround(img, at, 1080, 1200, boxes);
-      window.__fill = back.toDataURL('image/png');
-    }
-    back.className = 'fill';
+    const back = Object.assign(new Image(), { src: photo.hallSrc, className: 'hall' });
+    await new Promise((r) => (back.onload = back.onerror = r));
+    back.style.top = `${(H - 1350) / 2}px`;
     el.querySelector('.photo').prepend(back);
-    el.classList.add('filled');
-    return { ...placed, filled: true };
+    el.classList.add('hall-drawn');
+    return { ...placed, hall: true };
   }
 
-  // card = {market:{logo,brand,lang}, side?:'left'|'right', photo:{src,focus,zoom,blur,fit,fillSrc?}, slots:{hook,model,km,grade,pill,pillTone}}
+  // card = {market:{logo,brand,lang}, side?:'left'|'right', photo:{src,focus,zoom,blur,fit,hallSrc?}, slots:{hook,model,km,grade,pill,pillTone,price}}
   // feat stays on the card for the caption; it is not drawn.
   window.draw = async function (card) {
     const s = card.slots, e = window.esc;
@@ -132,7 +129,10 @@
         ${s.hook ? `<div class="hook" data-fit="hook">${e(s.hook)}</div>` : ''}
       </div>
       <div class="bar" data-box="bar">
-        <div class="model" data-fit="model">${e(s.model)}</div>
+        <div class="top">
+          <div class="model" data-fit="model" ${s.price ? 'data-min="0.7"' : ''}>${e(s.model)}</div>
+          ${s.price ? `<div class="price"><small>Recently Sold In Japan</small><b>${e(s.price)}</b></div>` : ''}
+        </div>
         <div class="row">
           <div class="chips">
             ${s.grade ? `<span class="tag"><small>GRADE</small><b>${e(s.grade)}</b></span>` : ''}
@@ -142,8 +142,9 @@
         </div>
       </div>`;
     const stage = document.getElementById('stage');
-    const placed = ig ? await instagramPhoto(el, stage, el.querySelector('img.car'), card.photo) : await window.placePhoto(stage, card.photo);
-    const spot = ['left', 'right'].includes(card.side) ? { side: card.side, low: false } : quietCorner(el.querySelector('img.car'), card.photo);
+    const placed = await wholePhoto(el, stage, el.querySelector('img.car'), card.photo, ig);
+    const spot = ['left', 'right'].includes(card.side) ? { side: card.side, low: false } : quietCorner(el.querySelector('img.car'));
+    if (el.classList.contains('band')) spot.low = false;   // the logo is in the navy band, off the photo
     el.classList.toggle('flip', spot.side === 'left');
     el.classList.toggle('low', spot.low);
     await window.finish({ ...placed, side: spot.side, low: spot.low });

@@ -44,10 +44,21 @@ test('render: reports overflow when the line on the right runs into the chips ev
   assert.ok(r.overflow.includes('when'), JSON.stringify(r.overflow));
 });
 
-test('render: the hook is drawn; no features line, price or web address on the picture', async () => {
+test('render: the hook and the price range are drawn; no features line, fixed price or web address on the picture', async () => {
   const html = fs.readFileSync(path.join(root, 'templates/lot-card.html'), 'utf8');
   assert.match(html, /s\.hook/);
+  assert.match(html, /s\.price/);
   assert.doesNotMatch(html, /s\.feat|s\.chip|www\.|carbarn\.\w/);
+});
+
+test('render: the price range sits beside the car name on both formats, labelled as Japan sales, and fits beside a long name', async () => {
+  for (const format of ['square', 'ig']) {
+    const r = await renderCard({ ...jimny({ price: '£23,300 – £28,300' }), format }, path.join(out, `price-${format}.png`));
+    assert.deepEqual(r.overflow, [], format);
+    const long = await renderCard({ ...jimny({ model: '1999 Toyota Land Cruiser Prado', price: '€27,900 – €33,900' }), format }, path.join(out, `price-long-${format}.png`));
+    assert.deepEqual(long.overflow, [], `${format}: a long name is set smaller beside the range`);
+  }
+  assert.match(fs.readFileSync(path.join(root, 'templates/lot-card.html'), 'utf8'), /Recently Sold In Japan/);
 });
 
 test('render: reports a hook too long for its chip on the photo', async () => {
@@ -57,16 +68,12 @@ test('render: reports a hook too long for its chip on the photo', async () => {
   }
 });
 
-test('render: Facebook fills the photo area as the template does; Instagram shows the whole photo on the bar with the wall filled in above, never zoomed in', async () => {
+test('render: without a hall Gemini drew, Facebook shows the whole photo on the bar under a navy band, Instagram in the middle on navy bands; never cut', async () => {
   const sq = await renderCard({ ...jimny(), format: 'square' }, path.join(out, 'same-square.png'));
-  assert.deepEqual(sq.drawn, { left: -60, top: 0, width: 1200, height: 900 });
-  const fill = { file: path.join(out, 'jimny.fill.png'), ready: false };
-  const ig = await renderCard({ ...jimny(), format: 'ig', photo: { ...jimny().photo, fill } }, path.join(out, 'same-ig.png'));
+  assert.deepEqual([sq.hall, sq.drawn], [false, { left: 0, top: 90, width: 1080, height: 810 }], 'Jim, 10 Nov 2026: "the vehicle is being cutted out. for the facebook post"');
+  const ig = await renderCard({ ...jimny(), format: 'ig' }, path.join(out, 'same-ig.png'));
   assert.deepEqual(ig.photo, { w: 1024, h: 768 });
-  assert.deepEqual([ig.filled, ig.drawn], [true, { left: 0, top: 390, width: 1080, height: 810 }]);
-  assert.ok(fs.existsSync(fill.file), 'the fill is kept beside the photo');
-  const again = await renderCard({ ...jimny(), format: 'ig', photo: { ...jimny().photo, fill: { ...fill, ready: true } } }, path.join(out, 'same-ig2.png'));
-  assert.equal(again.filled, true, 'and reused the next time');
+  assert.deepEqual([ig.hall, ig.drawn], [false, { left: 0, top: 195, width: 1080, height: 810 }]);
 });
 
 test('render: a photo with an auction label touching its top edge keeps navy bands on Instagram, the photo in the middle', async () => {
@@ -81,16 +88,16 @@ test('render: a photo with an auction label touching its top edge keeps navy ban
     const f = path.join(out, 'label.png');
     fs.writeFileSync(f, Buffer.from(url.split(',')[1], 'base64'));
     const r = await renderCard({ ...jimny(), format: 'ig', photo: { file: f, focus: { x: 50, y: 58 }, zoom: 1, blur: [] } }, path.join(out, 'label-ig.png'));
-    assert.deepEqual([r.filled, r.drawn], [false, { left: 0, top: 195, width: 1080, height: 810 }]);
+    assert.deepEqual([r.hall, r.drawn], [false, { left: 0, top: 195, width: 1080, height: 810 }]);
   } finally { await b.close(); }
 });
 
-test('render: "show the whole photo" puts the whole of it in the middle on Facebook too', async () => {
-  const r = await renderCard({ ...jimny(), format: 'square', photo: { ...jimny().photo, fit: 'contain' } }, path.join(out, 'whole-square.png'));
-  assert.deepEqual(r.drawn, { left: 0, top: 45, width: 1080, height: 810 });
+test('render: a lot card ignores any old crop or zoom: the whole photo, always', async () => {
+  const r = await renderCard({ ...jimny(), format: 'square', photo: { ...jimny().photo, focus: { x: 0, y: 0 }, zoom: 2, fit: 'cover' } }, path.join(out, 'whole-square.png'));
+  assert.deepEqual(r.drawn, { left: 0, top: 90, width: 1080, height: 810 });
 });
 
-test('render: on Instagram the logo sits above the car and the hook on the photo, clear of a 4:5 trim; the green dot is not clipped', async () => {
+test('render: the photo is drawn as it is; on Instagram the logo sits in the band above the car and the hook in the band below, clear of a 4:5 trim; the green dot is not clipped', async () => {
   const { pathToFileURL } = await import('node:url');
   const b = await launchTestBrowser(['--allow-file-access-from-files']);
   try {
@@ -105,6 +112,7 @@ test('render: on Instagram the logo sits above the car and the hook on the photo
       assert.ok(await page.evaluate(() => [...document.fonts].some((f) => f.family.includes('Manrope') && f.status === 'loaded')), 'Manrope loads from the bundled file');
       for (const sel of ['.model', '.tag', '.when', '.hook']) assert.match(await $eval(page, sel, (e) => getComputedStyle(e).fontFamily), /^"?Manrope/, sel);
       assert.equal(await $eval(page, '.brand', (e) => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)', 'the wordmark has no plate');
+      assert.equal(await $eval(page, 'img.car', (e) => getComputedStyle(e).filter), 'none', 'no brightness lift: the photo as it is');
       const dot = await box('.when i'), line = await box('.when');
       assert.ok(dot.left - 5 >= line.left, `the dot's 5 px glow fits inside its line (${ig ? 'ig' : 'square'})`);
       if (ig) {
@@ -112,8 +120,8 @@ test('render: on Instagram the logo sits above the car and the hook on the photo
         assert.equal(await $eval(page, '.photo', (e) => getComputedStyle(e).backgroundColor), 'rgb(6, 29, 51)', 'Carbarn navy bands');
         const car = await box('img.car'), logo = await box('.brand'), hook = await box('.hook'), model = await box('.model'), chips = await box('.tag');
         assert.ok(logo.top >= 45 && logo.bottom <= car.top, JSON.stringify({ logo, car }));
-        assert.ok(await page.evaluate(() => !!document.querySelector('.photo .fill')), 'the wall is filled in above the photo');
-        assert.ok(hook.top >= car.top && hook.bottom <= 1200, JSON.stringify({ hook, car }));
+        assert.ok(await page.evaluate(() => !document.querySelector('.photo .hall')), 'no hall without one drawn by Gemini');
+        assert.ok(hook.top >= car.bottom && hook.bottom <= 1200, JSON.stringify({ hook, car }));
         assert.ok(model.top > 1200 && chips.bottom <= 1440 - 45, JSON.stringify({ model, chips }));
       }
       await page.close();
@@ -178,9 +186,14 @@ test('render: the logo takes the top corner away from detail (the car, an auctio
     assert.equal((await renderCard(card(busyLeft), path.join(out, 's2.png'))).side, 'right');
     assert.equal((await renderCard(card(plain), path.join(out, 's3.png'))).side, 'right', 'top right when both corners are plain');
     assert.equal((await renderCard(card(busyRight, 'right'), path.join(out, 's4.png'))).side, 'right', 'a choice made by hand wins');
-    const labels = await renderCard(card(await photo([0, 700], 80)), path.join(out, 's5.png'));   // auction labels in both top corners
-    assert.deepEqual([labels.side, labels.low], ['right', true], 'below the labels when both top corners are busy');
+    // On Gemini's hall the logo sits on the photo, so it drops below auction labels printed in both top corners...
+    const hall = plain, labelled = { ...card(await photo([0, 700], 60)) };
+    labelled.photo.hall = hall;
+    const labels = await renderCard(labelled, path.join(out, 's5.png'));
+    assert.deepEqual([labels.hall, labels.side, labels.low], [true, 'right', true], 'below the labels when both top corners are busy');
     assert.equal((await renderCard(card(busyRight), path.join(out, 's6.png'))).low, false);
+    // ...and without a hall it is in the navy band above the photo, never on it.
+    assert.deepEqual(await renderCard(card(await photo([0, 700], 60)), path.join(out, 's7.png')).then((r) => [r.hall, r.low]), [false, false]);
   } finally { await b.close(); }
 });
 
@@ -202,7 +215,9 @@ test('render: with a hall Gemini drew, Instagram puts the whole photo in the mid
   try {
     const hall = await make(1088, 1360);
     const r = await renderCard({ ...jimny(), format: 'ig', photo: { ...jimny().photo, hall } }, path.join(out, 'hall-ig.png'));
-    assert.deepEqual([r.hall, r.filled, r.drawn], [true, false, { left: 0, top: 195, width: 1080, height: 810 }]);
+    assert.deepEqual([r.hall, r.drawn], [true, { left: 0, top: 195, width: 1080, height: 810 }]);
+    const sq = await renderCard({ ...jimny(), format: 'square', photo: { ...jimny().photo, hall } }, path.join(out, 'hall-sq.png'));
+    assert.deepEqual([sq.hall, sq.drawn], [true, { left: 0, top: 45, width: 1080, height: 810 }], 'Facebook uses the same hall, the photo in the middle');
     const labelled = await make(1024, 768, true);
     const l = await renderCard({ ...jimny(), format: 'ig', photo: { file: labelled, focus: { x: 50, y: 58 }, zoom: 1, blur: [], hall } }, path.join(out, 'hall-l.png'));
     assert.equal(l.hall, false);

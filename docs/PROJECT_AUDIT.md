@@ -17,7 +17,7 @@ renders branded cards as HTML templates screenshotted by Chrome, checks them, an
 | Picker | `lib/pick.js`, `lib/topics/live-lots.js` | Lots auctioning in the 4 days after the post date; a 12-lot detailed shortlist; greedy pick of 4 with make and model-family penalties. Excludes R/RA, USS, photos under 600 px, lots used in the last 30 days (all Pages). |
 | Text | `lib/text/*` | Hooks (model library → selling points → specs → category), a features line, Caption A (per-day count) and Caption B (live now), banned phrases and per-market terms, capitals on picture text. |
 | Topics | `lib/topics/*` | live-lots, lot-spotlight, stock-spotlight (own yard photos only, classified by size), how-it-works, market-fact. |
-| Rendering | `lib/render.js`, `templates/*` | 1080×1080 and 1080×1440 per card; logo corner chosen by measuring calm wall; content-aware fill; Gemini "hall" outpainting with the original photo drawn back over the middle (design version 10). |
+| Rendering | `lib/render.js`, `templates/*` | 1080×1080 and 1080×1440 per card; logo corner chosen by measuring calm wall; Gemini "hall" outpainting (the content-aware fill was dropped 10 Nov 2026) with the original photo drawn back over the middle (design version 10). |
 | Photos | `lib/photos.js`, `lib/providers/gemini.js`, `lib/extend.js` | Download-once cache. Optional Gemini sharpening for photos under 1000 px and the Instagram hall, with shape and placement checks; refusals cached. |
 | QA | `lib/qa.js` | Errors block approval, warnings need a glance. Re-reads every lot on approval. |
 | Review | `ui/screens/post.js` | Studio with real Facebook and Instagram frames, versions, hook and photo swaps, four-corner blur boxes, a "Plates checked" tick, Approve/Reject. |

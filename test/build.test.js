@@ -229,14 +229,14 @@ test('redraw: a post drawn with an earlier card design is drawn again whole, and
   assert.deepEqual(again.cards.map((c) => c.slots.hook), post.cards.map((c) => c.slots.hook));
 });
 
-test('hall: with a Gemini key every lot card asks once for its Instagram hall, and a failure leaves the plain fill and a note', () => withGeminiKey(async () => {
+test('hall: with a Gemini key every lot card asks once for its Instagram hall, and a failure leaves navy bands and a note', () => withGeminiKey(async () => {
   const d = deps(), asked = [];
   d.extendPhoto = async (card) => { asked.push(card.facts.id); if (asked.length === 2) throw new Error('Over the rate limit.'); return { file: 'h.png' }; };
   const post = await buildPost({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }, d);
   assert.equal(asked.length, post.cards.length, 'one ask per card, before drawing');
   const notes = post.flags.filter((f) => f.id === 'hall-failed');
   assert.equal(notes.length, 1);
-  assert.match(notes[0].message, /could not draw the hall around card \d for Instagram \(the plain fill is used\)\. Over the rate limit\./);
+  assert.match(notes[0].message, /could not draw the hall around card \d for Instagram \(it has navy bands instead\)\. Over the rate limit\./);
   asked.length = 0;
   const next = await rebuildCard(post, notes[0].card, { slots: { hook: 'Tiny and mighty' } }, d);
   assert.equal(asked.length, 1, 'an edit asks again only for its own card');

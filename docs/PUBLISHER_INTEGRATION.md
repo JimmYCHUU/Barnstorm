@@ -92,7 +92,8 @@ A good pattern: tail the events every minute and reconcile against `index.json` 
 | `files` | Every file in the revision folder with `bytes` and `sha256` |
 
 Captions already contain their hashtags and links: post `caption` as it is, and never append `hashtags` again. Alt text is
-built from the listing facts (year, make, model, grade, auction day).
+built from the listing facts (year, make, model, grade, auction day) and, since 10 Nov 2026, the price range printed on
+the picture ("Recently sold in Japan for €27,900 – €33,900").
 
 ## 6. Integrity checks before you submit
 

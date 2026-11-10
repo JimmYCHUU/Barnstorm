@@ -6,10 +6,27 @@ and versions follow `MAJOR.MINOR.PATCH`.
 ## [Unreleased]
 
 ### Added
+- **The car's price range on the lot card.** At the right of the name row, where Jim's template had its price: the range the
+  website gives for that exact variant ("Japan auction sold prices", recent sales), converted at the site's own rate into
+  the Page's currency and rounded to 100, under the label "Recently Sold In Japan" so it never reads as the price in the
+  buyer's country. QA checks it against the listing; a range that moves on the site later is a warning to rebuild; a car
+  the site has no sales for shows none. The alt text reads it out. (Jim, 10 Nov 2026: "A price range should be in the
+  picture. For that specific vehicle. You can get the price range from our website.")
 - **`llms.txt`** at the root: the handoff contract in one file for the publishing system's developers and the AI tools
   they use to integrate Barnstorm, with links to the full guide, the schemas and the sample package.
 
 ### Changed
+- **Facebook shows the whole car too.** The square card no longer zooms the photo in to fill its 1080x900 area (which
+  cut 60 px off each side, the bumper and tail of a tightly framed car). The whole photo shows: on Gemini's hall, in the
+  middle, or on the bar under a navy band that holds the logo. The bar is unchanged. Lot cards drop the crop and zoom
+  controls. (Jim, 10 Nov 2026: "the vehicle is being cutted out. for the facebook post".)
+- **Photos as they are.** The brightness and contrast lift on every photo is gone: on bright auction halls it
+  washed the wall out to white (16% of the Alphard photo near-white became 23%). (Jim, 10 Nov 2026: "why the pictures are
+  so bright, I mean it looks too much whitish".)
+- **No free content-aware fill on Instagram.** It held on a plain wall and broke into smears on anything else. Instagram
+  now has Gemini's drawn hall, the car in the middle, or plain Carbarn navy bands when there is none (no key, a refusal, an
+  auction label at the top edge). `templates/fill.js` is now `templates/label.js`, just the auction-label check. (Jim, 10 Nov
+  2026: "the content aware fill seems so bad".)
 - **One npm package instead of three.** Pictures are drawn by the installed Chrome driven directly over the DevTools
   Protocol (`lib/chrome.js`, Node's own WebSocket), so `playwright-core` is gone, from the tests too (they drive Chrome
   through the same controller, `test/helpers/page.js`). The optional Claude caption polish is one plain request to the Messages
