@@ -21,7 +21,7 @@ Barnstorm itself never publishes in autonomous mode.
 
 ## 2. `autoQA` gates
 
-Each gate records `pass`/`fail` with a plain message; all must pass.
+Each gate records `pass`/`fail` with a plain message; none may fail. `instagram-hall` is the one report that can say `warn`, which never blocks.
 
 | Gate | Passes when |
 |---|---|
@@ -35,9 +35,10 @@ Each gate records `pass`/`fail` with a plain message; all must pass.
 | `cards` | live lots ≥ 3 cards; other topics ≥ 1 |
 | `caption` | a caption was selected automatically, valid, with Facebook and Instagram versions |
 | `images` | every card exists at 1080×1080 and 1080×1440, with no text overflow on either |
-| `design` | drawn with the current card design (`DESIGN` 10), whose Instagram layout keeps text clear of the 4:5 trim |
+| `design` | drawn with the current card design (`DESIGN` 13), whose Instagram layout keeps text clear of the 4:5 trim |
 | `links` | every Carbarn link in the captions answers |
 | `auction-timing` | `publish_at` is at least 3 h before 09:00 Japan time on the first lot's auction day |
+| `instagram-hall` | (lot cards) `pass` when Gemini drew the hall around every Instagram picture; otherwise `warn`, naming the cards with navy bands and why (no `GEMINI_API_KEY` on the machine, a refusal, an auction label) |
 
 ### Classic warnings without a person
 

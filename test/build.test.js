@@ -250,3 +250,17 @@ test('hall: without a Gemini key nothing is asked', async () => {
   await buildPost({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }, d);
   assert.equal(asked, 0);
 });
+
+test('hall: without a Gemini key the post says its Instagram pictures have navy bands, and how to fix it; with one it does not', async () => {
+  const d = deps();
+  d.extendPhoto = async () => ({});
+  const post = await buildPost({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }, d);
+  const note = post.flags.filter((f) => f.id === 'hall-off');
+  assert.equal(note.length, 1, 'once per post, not per card');
+  assert.equal(note[0].severity, 'info');
+  assert.match(note[0].message, /navy bands, not a hall drawn by Gemini, because there is no Gemini key on this machine\. On the server, set GEMINI_API_KEY in \/etc\/barnstorm\.env/);
+  await withGeminiKey(async () => {
+    const withKey = await buildPost({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }, d);
+    assert.ok(!withKey.flags.some((f) => f.id === 'hall-off'));
+  });
+});

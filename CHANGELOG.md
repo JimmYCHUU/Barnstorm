@@ -16,6 +16,11 @@ and versions follow `MAJOR.MINOR.PATCH`.
   they use to integrate Barnstorm, with links to the full guide, the schemas and the sample package.
 
 ### Changed
+- **Navy bands on Instagram are never silent.** When Gemini does not draw the hall (no `GEMINI_API_KEY` on the machine,
+  a refusal, an auction label), the post says so with the fix, every package carries an `instagram-hall` check (`warn`,
+  never blocking) naming the cards and the reason, `node scripts/autopilot.js status` reports it, and the autopilot warns
+  when it starts. The server's key lives in `/etc/barnstorm.env`, not in a PC's Settings. (Jim, 11 Nov 2026: "why the
+  instagram posts are not following content aware fill, why it's following the dark background".)
 - **Facebook shows the whole car too.** The square card no longer zooms the photo in to fill its 1080x900 area (which
   cut 60 px off each side, the bumper and tail of a tightly framed car). The whole photo shows: on Gemini's hall, in the
   middle, or on the bar under a navy band that holds the logo. The bar is unchanged. Lot cards drop the crop and zoom

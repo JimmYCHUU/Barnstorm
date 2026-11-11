@@ -114,3 +114,14 @@ test('autoqa: too few cards or an outdated card design fail', async () => {
   assert.ok(failed(await autoQA(p, ctx())).includes('cards'));
   assert.deepEqual(failed(await autoQA(post({ design: DESIGN - 1 }), ctx())), ['design']);
 });
+
+test('autoqa: navy bands on Instagram are reported with the reason, never blocking; a drawn hall on every card passes', async () => {
+  const navy = await autoQA(post({ flags: [{ id: 'hall-off', severity: 'info', message: 'The Instagram pictures have navy bands, not a hall drawn by Gemini, because there is no Gemini key on this machine.' }] }), ctx());
+  const c = navy.checks.find((x) => x.id === 'instagram-hall');
+  assert.equal(c.result, 'warn');
+  assert.match(c.message, /^Instagram card 1, 2, 3, 4 have navy bands, not a hall drawn by Gemini\. .*no Gemini key on this machine/);
+  assert.equal(navy.passed, true, 'a warning never blocks the post');
+  const drawn = post();
+  drawn.cards.forEach((card) => (card.render.igHall = true));
+  assert.equal((await autoQA(drawn, ctx())).checks.find((x) => x.id === 'instagram-hall').result, 'pass');
+});
