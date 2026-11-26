@@ -1,183 +1,240 @@
 # Barnstorm 📣
 
 ![Node.js 22 or newer](https://img.shields.io/badge/node-%E2%89%A522-339933)
-![Dependencies](https://img.shields.io/badge/dependencies-2-lightgrey)
+![Tests](https://img.shields.io/badge/tests-448%20passing-brightgreen)
+![Dependencies](https://img.shields.io/badge/npm%20dependencies-1-lightgrey)
 ![Pages](https://img.shields.io/badge/Pages-5%20Facebook%20%2B%20Instagram-0473EA)
-![Posts only on your stamp](https://img.shields.io/badge/posting-only%20after%20your%20stamp-orange)
+![Safe by default](https://img.shields.io/badge/a%20post%20that%20fails%20a%20gate-is%20skipped%2C%20never%20shipped-orange)
 
-Carbarn's social media agent. Turns a topic into finished Facebook and Instagram pictures and captions for the five Carbarn Pages (Ireland, United Kingdom, United States, Malta, Cyprus). The pictures follow the lot cards approved on 1 Nov 2026. All facts come from the live Carbarn sites. Nothing is posted without your approval.
+A social media agent for a Japanese car exporter's five Facebook and Instagram Pages (Ireland,
+United Kingdom, United States, Malta and Cyprus). Barnstorm plans a rotating week of posts for
+every Page, picks the cars from the live auction and stock listings, checks each photo for blur,
+watermarks and number plates, draws branded lot cards in Chrome, writes captions whose every
+figure traces back to the listing, and hands each finished post to the publishing system. It can
+run on a server with nobody watching, or as a studio where a person stamps every post. When a
+post cannot be made safely it is skipped, with the reasons, rather than shipped worse.
 
-The name lives in `config/app.json`; change it there and it changes in the app, the start window and the posting packs.
+Built for and used by [Carbarn](https://www.carbarn.ie).
 
-`Node.js 24` · `Your installed Chrome, no browser package` · `Live Carbarn site data` · `One npm package: the number-plate detector`
+`Node.js 22+` · `Chrome over the DevTools protocol` · `ONNX Runtime (YOLOv9 plate detector)` · `Gemini structured vision` · `JSON Schema hand-off` · `node:test`
+
+<p align="center">
+  <img src="docs/assets/studio.png" alt="The Barnstorm studio: a Land Cruiser lot card in a Facebook frame, with the checks that must pass before approval" width="100%">
+</p>
 
 ---
 
-## Autopilot: Barnstorm on its own (server)
-
-Since 10 Nov 2026 Barnstorm can run with nobody watching. On a server it plans the current and next week for all five
-Pages, builds each post 30 to 4 hours before it goes out, chooses the cars, photos and caption, checks everything, and
-hands each finished post to the publishing system as a package in the **outbox**. It never posts to Facebook or Instagram
-itself: the publisher (another developer's system, on Upload-Post) does.
-
-| | |
-|---|---|
-| Run it | `node scripts/autopilot.js daemon` (the autopilot plus this web UI), or Docker: see `Dockerfile`, or systemd: `deploy/barnstorm.service` |
-| Keys | `GEMINI_API_KEY` in the environment (photo inspection, plate checks, sharpening, the Instagram hall). Without it, posts with lot cards are held, not handed off. `ANTHROPIC_API_KEY` is optional. See `deploy/barnstorm.env.example`. |
-| First time | `npm ci --omit=dev && npm run fetch-models` (the plate detector, 7.8 MB, checksum-checked); on Linux install Chromium (`apt install chromium`) or set `CE_BROWSER` |
-| What it made | `node scripts/autopilot.js status`; the Plan and Posts screens; packages in `data/outbox/posts/<post id>/` |
-| One cycle now | `node scripts/autopilot.js run-once` |
-| Preview a plan | `node scripts/autopilot.js plan 2026-11-23` (nothing saved) |
-| Build a slot now | `node scripts/autopilot.js build 2026-11-23-ie-mon` |
-| Publisher guide | [docs/PUBLISHER_INTEGRATION.md](docs/PUBLISHER_INTEGRATION.md), schemas in `docs/schemas/`, a sample package in `docs/samples/handoff/` |
-| For AI tools | [llms.txt](llms.txt): the handoff contract in one file, for the publishing system's developers and their assistants |
-
-Navy bands on Instagram are never handed off. A post whose Instagram pictures have no hall drawn by Gemini (no key on the
-server, or Gemini failing for now) is **held**: it waits as a draft, Gemini is asked again every 30 minutes, and it goes
-out once every hall is drawn. If its build window closes first (4 hours before posting), the slot is skipped. A photo
-whose hall Gemini refused is set aside and the next option tried. (Jim, 11 Nov 2026.)
-
-What it does on its own, and the documents that explain each part:
-
-- **Plans** without repeating a vehicle category on a Page within seven days, judged by the actual cars, not the theme
-  name ([CONTENT_ROTATION_STRATEGY](docs/CONTENT_ROTATION_STRATEGY.md)).
-- **Checks photos** by measurement (focus, motion blur, compression, exposure), skips auction photos with an
-  auction-house watermark, blurs number plates and VINs found by two detectors and checks the result, and refuses a photo
-  when unsure ([IMAGE_QUALITY_AND_PRIVACY](docs/IMAGE_QUALITY_AND_PRIVACY.md)).
-- **Chooses the caption** from truthful, audience-aware candidates ([CAPTION_INTELLIGENCE](docs/CAPTION_INTELLIGENCE.md)).
-- **Approves only what passes every gate**, tries alternatives when something fails, and skips a slot with its reasons
-  when nothing is safe ([AUTOMATED_QA](docs/AUTOMATED_QA.md)).
-- **Learns, within bounds,** from the engagement the publisher reports ([LEARNING_STRATEGY](docs/LEARNING_STRATEGY.md)).
-
-The whole design: [PRD](docs/PRD.md) · [architecture](docs/AUTOMATION_ARCHITECTURE.md) · [brainstorming](docs/BRAINSTORMING.md) ·
-[audit](docs/PROJECT_AUDIT.md) · [TDD](docs/TDD_STRATEGY.md) · [roadmap](docs/IMPLEMENTATION_ROADMAP.md).
-
-The manual routine below still works exactly as before, for any post you want to make or change by hand.
-
 ## Table of contents
 
-- [Autopilot](#autopilot-barnstorm-on-its-own-server)
-- [Start it](#start-it)
-- [The weekly routine](#the-weekly-routine-about-15-minutes-a-day)
-- [What each post can be](#what-each-post-can-be)
-- [Rules it follows](#rules-it-follows)
-- [Connecting Facebook and Instagram](#connecting-facebook-and-instagram-later)
-- [Where things live](#where-things-live)
-- [Choosing categories and themes](#choosing-categories-and-themes)
-- [Known limits](#known-limits)
-- [For a developer](#for-a-developer)
+- [The idea](#the-idea)
+- [How a post is made](#how-a-post-is-made)
+- [What is under the hood](#what-is-under-the-hood)
+- [Two ways to run it](#two-ways-to-run-it)
+- [Quick start](#quick-start)
+- [Tests](#tests)
+- [Project layout](#project-layout)
+- [Documentation](#documentation)
+- [Status](#status)
 - [Licence](#licence)
 
-## Start it
+---
 
-Double-click **`start.cmd`**. Your browser opens **http://localhost:5317**. Keep the black window open while you work, and close it to stop Barnstorm.
+## The idea
 
-The first start installs one package, `onnxruntime-node`, which runs the number-plate detector, and downloads its model (7.8 MB). The pictures are drawn by your installed Chrome, driven directly by Barnstorm with no extra package.
+Posting by hand for five Pages means, every day, for every Page: pick a category it has not shown
+lately, find live lots on that country's site that fit, open each one, find a photo that is not
+soft, watermarked or showing a plate, blur what needs blurring, place it in the brand template
+twice (square for Facebook, 3:4 for Instagram), write a caption whose price, mileage and grade
+match the listing, remember the country's import rules (the US 25-year rule, Cyprus's five-year
+limit, SVA and JEVIC for Malta), and check none of the cars has sold by the time it goes out.
 
-## The weekly routine (about 15 minutes a day)
+Barnstorm does all of it as one pipeline with gates. Every gate can say no: a photo it is unsure
+about is refused, a caption with a figure it cannot trace is refused, a lot that has sold since
+the build retracts the package. A slot with nothing safe to post is skipped, and the reasons are
+recorded. Nothing is filled in with something worse.
 
-**Feeds** is home: each Page shown as its Instagram grid before the posts exist. Planned posts are dashed placeholders with a **Build** button; built posts show their picture and status (To stamp, Needs fixes, Approved, Published). The screen is two panels of the same height. Left: the Page and its grid, with the categories and themes it rotates to next along the bottom. Right: whichever tile you click, with its pictures, the full caption and **Copy caption**, and what to do next (**Check and stamp**, **Export pack**, or **Build** for a planned one). Hand-made posts show their pictures and the Caption A from their own `caption.md`, so those can be copied too.
+## How a post is made
 
-1. **Plan (Monday):** press **Propose this week**. Each Page gets three posts a week:
-   - **Mon and Fri:** live auction lots from one category or theme.
-   - **Wed:** a car from Carbarn's own stock.
-   - **First post on a Page:** "How it works".
-   - **Every third week:** a market fact.
+```
+Research → Plan → Select → Generate → Optimise → Validate → Package → Hand off → Learn
+   │         │       │         │           │          │          │          │         │
+ counts   autoplan  pick +   cards +    caption     autoqa    handoff    outbox    learning
+ & stock  (weekly)  photo    render     engine      gates     manifest   events    (metrics
+ lists              pipeline                                                        inbox)
+```
 
-   Each Page rotates through its site categories plus about 25 **themes** (brands such as Toyota or Honda, models such as Land Cruiser or Jimny, and filters such as manual, diesel 4x4, grade 5, nearly new or eight seats). Never-posted ones come first, then the one the Page has gone longest without. Nothing repeats on a Page within 21 days, counting weeks already planned, and two Pages never share one on the same day. Change or drop any slot.
-2. **Build (the day before posting):** press **Build tomorrow** in the top bar. Auction lots change every day, so build late. If a theme has no lots that day, Barnstorm switches to the next one in the rotation and says so on the slot.
+One **autopilot** loop owns time. Every minute it works out what is due, runs it as a durable job
+and records the outcome:
 
-   Changed your mind about a built post? On the **Plan** it has three buttons:
-   - **Rebuild:** builds it again with the same theme and other cars.
-   - **⇄ (change):** rebuilds it with another topic, theme or date.
-   - **× (remove):** takes it off the Plan, so the day is free to build again.
+1. **Plan** the current and next week for every Page, if there is no plan yet.
+2. **Build** each slot inside its build window (30 to 4 hours before it posts). Auction lots
+   change daily, so building earlier fails and building later leaves no time to recover.
+3. **Revalidate** each ready package 3 hours before it posts: every lot is re-read, and a car that
+   has sold or changed retracts the package.
+4. **Ingest** acknowledgements and engagement figures from the publisher, hourly.
 
-   The new post is built before the old one comes off, so a failed rebuild changes nothing. A post you reject in the studio frees its day by itself, and its cars are kept out of the next build. Old posts go under **Posts → Rejected**. Removing or rebuilding doesn't count as a rejection, so Learn doesn't hold it against the theme. Published posts stay put.
-3. **Stamp:** open each post from Feeds or **Posts**. The studio shows it inside real Facebook and Instagram frames.
-   - Hooks, features and photos can be swapped card by card.
-   - Every save is a new version, and you can compare versions.
-   - Fix anything red in **Checks**, then **Approve**: the post gets the approval stamp.
-   - **Copy caption** above the preview copies the chosen caption, hashtags included. On a wide screen the caption sits in its own column beside the editor, with a **Copy** button on each version.
-   - Tick **Plates checked** after looking at each picture. To blur a readable number plate, press **Draw a blur box** and click its four corners on the preview, following its slant (right-click takes back a corner).
-4. **Publish:** on **Publish**, choose one route (every post there also has **Copy caption**):
-   - **Export posting pack:** writes the pictures and `caption.md` into `posts/<Page>/<date>-<topic>/`. Square pictures are for Facebook; `instagram/` holds 3:4 versions so the Instagram grid shows the whole picture. Upload or schedule them in Meta Business Suite.
-   - **Publish now:** goes straight to the Page, once the Page is connected in Settings. Until then the button says **Rehearse publish**: it records exactly what would be sent, and sends nothing.
-5. **Learn:** when you keep making the same change, such as rewriting a hook, deleting a phrase or rejecting a category, Barnstorm suggests a rule. Accept or dismiss it.
+Building one slot walks a recovery ladder: up to four ranked options for the slot, a topic
+fallback for each (live lots, then a single lot, then an information post on own photos), up to
+twelve candidate lots, and the best photo of each. The first option that passes every gate is
+approved, packaged and handed off. If none does, the job is skipped with the reason for each
+attempt.
 
-## What each post can be
+## What is under the hood
 
-| Topic | Pictures | Photos used |
-|---|---|---|
-| Live lots | 4 lot cards from one category or theme | auction photos (see below) |
-| Lot spotlight | 1 lot card | auction photo |
-| Stock car | hero card plus up to 3 more photos | Carbarn's own yard photos |
-| How it works | cover plus 3 steps | Carbarn's own yard photos |
-| Market fact | 1 card (25-year rule, SVA/JEVIC, five-year limit…) | Carbarn's own yard photo |
+**A durable, idempotent scheduler.** Jobs are keyed by idempotency key (`build:<slotId>`), carry a
+20-minute lease, retry with backoff (15, then 60 minutes) up to a cap, and end in a terminal state
+that a restart never repeats. A lock file with a heartbeat keeps a second process from running
+cycles. A slot whose window closed while the server was down is recorded as missed, never built
+late. The hand-off package carries the same key, so a repeated build writes the same revision.
 
-Every picture is made twice: **1080×1080 for Facebook** and **1080×1440 (3:4) for Instagram**. Use the toggle above the preview to see either. For a car that touches the edges of its photo, **Photo → Show the whole photo** fits all of it, on both formats.
+**Time zones that matter.** Each Page posts at its own local time. Auctions close on Japan's
+calendar, so a post must land at least three hours before 09:00 in Tokyo on its first lot's auction
+day. That is why the US Page posts at noon in New York and not in the evening.
 
-## Rules it follows
+**A planner that judges by the cars, not the label.** The weekly plan is a constraint optimiser:
+no vehicle category repeats on a Page within seven days, judged by the facets of the actual cars
+(body, powertrain, gearbox) rather than the theme's name, two Pages never share a theme on the
+same day, and every choice comes with its explanation.
 
-- **Facts:** every number comes from the listing. Before approval, every lot is re-read from the site, and a changed or withdrawn lot blocks approval.
-- **Lot cards:** as in Jim's template: the photo with the white Carbarn wordmark top right (as on the first cards, no plate) and the hook from the car's selling points in a blue chip bottom left, then a thin Carbarn Blue bar with the car's name over GRADE and mileage chips, and the auction day on the right. The bar and the hook chip are set in Manrope, Carbarn's brand font, as in the template. Photos are shown exactly as they are: no brightness or contrast lift, which washed bright halls out to white. Both formats show the **whole** photo, never zoomed in or cut: on Facebook it sits on the bar under a navy band that holds the logo, and on Instagram it sits in the middle on navy bands.
+**A photo pipeline that refuses when unsure.** Per photo: a rights gate (auction-house
+watermarks), measured quality (focus, motion blur, compression blockiness, exposure), view
+classification, then privacy. Number plates and VINs are found by two detectors, a local YOLOv9
+model on ONNX Runtime and Gemini structured vision, blurred into the picture, and the result is
+checked again.
 
-With a Gemini key (and billing on its Google project), Gemini draws the hall in those bands instead, on both formats: the wall above **and the floor below**, so the car sits in the middle of the Instagram picture. Barnstorm sends the photo on a taller canvas with empty grey bands, plates blurred, checks that Gemini left the photo where it was and filled the bands, and draws your original photo over the middle again, so the car is never Gemini's. About half a minute and US$0.05 a photo, once: the result is kept beside the photo, and so is a refusal. A photo with an auction label at its top edge is never sent. Every Instagram picture with a drawn hall is flagged for a look before stamping. Untick **Settings → Connections → Instagram: have Gemini draw the hall** to keep the navy bands. (A free content-aware fill was tried and dropped on 10 Nov 2026: it broke up on anything but a plain wall.) The logo takes the top corner away from the car: top right, unless the car (or an auction house's own label, which must not be covered) is there and the top left is plain wall; if both top corners are busy, it drops just below them. The hook always takes the other side. **Photo → Logo corner** overrides it. Each lot card shows the car's price range at the right of its name, labelled **Recently Sold In Japan**: the website's own "Japan auction sold prices" for that exact variant, in the Page's currency at the site's rate, rounded to 100. It is never a fixed price, and nothing claims it is the price in the buyer's country. No other price and no web address on any picture, and no "this week" (auctions update daily). Cars graded R or RA (repair history) are never picked.
-- **Capitals on the pictures:** every word of the hook, the car's name, the auction line and an info card's title starts with a capital ("Room For Seven", "Live Auction · Thu 5 Nov"), including anything you type in the Text tab. The capitals are added when the picture is drawn, so the Text tab and the captions keep the words as written. Short forms (JDM, 4WD, GR), numbers (4x4, 660cc) and km stay as they are. Body text and captions stay in normal sentences.
-- **Words:** the About kit's banned words block approval, including "best", "premium", "guaranteed", "no hidden costs", "we clear customs" and "pay nothing". Edit the list in **Settings → Words to avoid**.
-- **Per market:**
-  - US copy says every car is at least 25 years old from its build month.
-  - Malta: SVA and JEVIC certificates arranged in Japan.
-  - Cyprus: within the five-year limit.
-  - Ireland: "people carrier".
-  - US spelling for the US.
-- **Auction-house photos:** auction houses ban reposting their photos on social media. Every live-lot post carries that warning, so confirm permission before posting them. The stock-car, How it works and market-fact posts use only Carbarn's own yard photos.
+**Generative fill with a guarantee.** For Instagram's 3:4 frame, Gemini draws the showroom above
+and below the photo. Barnstorm checks that Gemini left the photo where it was, then draws the
+original photo back over the middle, so the car itself is never AI-made. A post whose fill could
+not be drawn is held and retried every 30 minutes, never handed off with plain bands.
 
-## Connecting Facebook and Instagram (later)
+**Captions it can prove.** Candidates are written from angles, then filtered by hard gates: every
+number must trace to the listing, banned words block approval ("best", "guaranteed", "no hidden
+costs"), and each market's rules apply. An optional Claude rewrite is refused if it changes a
+number, drops a link or a hashtag, or uses a banned word.
 
-In **Settings → Connections**, enter each Page's ID, its Instagram account ID and a Page access token. The token needs `pages_manage_posts`, `pages_read_engagement`, `instagram_basic` and `instagram_content_publish`, from a Meta app linked to the Pages.
+**One npm dependency.** Pictures are HTML and CSS templates rendered by the installed Chrome,
+driven directly over the DevTools protocol, with no Playwright or Puppeteer. The only package is
+`onnxruntime-node`, for the plate detector, whose model is downloaded and checksum-checked.
 
-Tokens are saved only on this PC, in `%APPDATA%\CarbarnContentEngine\secrets.json`, never in this folder. Instagram receives a 4:5 trim of the 3:4 picture, the tallest shape its API accepts. The design keeps everything clear of the trimmed edges.
+**A versioned hand-off contract.** Each finished post is an outbox package with a JSON Schema
+manifest (`docs/schemas/handoff-manifest.v1.json`), validated before it is written. The publisher
+(another developer's system) acknowledges packages and reports engagement through an inbox.
+[`llms.txt`](llms.txt) states the whole contract in one file for that team and their tools.
 
-An optional **Anthropic API key** adds **Polish the chosen caption with Claude**. The rewrite is refused if it changes a number, drops the link or a hashtag, or uses a banned word.
+**Learning within bounds.** Engagement observations become shrunk effect estimates with a cap on
+how far they can move the plan, snapshotted after every refit, so one viral post cannot take over
+the rotation.
 
-An optional **Gemini API key** (from aistudio.google.com/apikey) sharpens soft photos. Paste it in **Settings → Connections → Gemini** and press **Save key**: Barnstorm checks it with Google first, then saves it in the same secrets file, never in this folder. There is no `.env` file.
+## Two ways to run it
 
-- **Billing first:** Gemini's image models have no free use. The Google project the key belongs to needs billing turned on (aistudio.google.com, API keys, the key's project, Set up billing), or Google refuses every photo and Barnstorm says so.
-- **What it does:** every photo narrower than 1000 px (most auction photos are 640×480) is sent to Gemini when a post is built, and comes back as a sharper 2K version. About US$0.05 a photo, billed to the Google account; the same photo is never paid for twice.
-- **What it must not do:** Gemini is told to change nothing about the car (every scratch, dent, badge and wheel stays), to keep the framing, to keep all text and logos (watermarks included) and to keep blurred plates blurred. A picture that comes back smaller or a different shape is refused, and the original is used.
-- **Your check:** every sharpened photo gets a warning to compare it with the original. The **Photo** tab shows the two side by side, with **Use the original** to put it back. The plates check starts again. If Gemini fails, the post is built with the original photo and says why.
-- **Settings:** untick **Sharpen soft photos automatically** to sharpen only when you press **Sharpen with Gemini** in the Photo tab. The model, the size and the 1000 px threshold are in `config/photos.json`.
+**On a server, with nobody watching.** `node scripts/autopilot.js daemon` runs the autopilot and
+the web UI together. It ships with a `Dockerfile` and a systemd unit (`deploy/barnstorm.service`).
 
-## Where things live
-
-| Path | What |
+| Command | What it does |
 |---|---|
-| `config/*.json` | markets (with each Page's themes), themes (`collections.json`), hooks, word rules, schedule, seed history, app name, photo sharpening (`photos.json`). Editable in Settings. |
-| `templates/` | the card designs (HTML), bundled Montserrat font, logos in `assets/` |
-| `data/posts/<id>/v<n>/` | every version of every post, with its square and `ig/` pictures |
-| `data/plans/`, `data/log.jsonl`, `data/learn.json` | plans, the activity log, accepted and dismissed suggestions |
-| `../posts/` | exported posting packs, next to the hand-made posts. Barnstorm never writes into a folder it did not make. |
+| `node scripts/autopilot.js status` | What it made, what it skipped and why, the day's Gemini spend |
+| `node scripts/autopilot.js run-once` | One cycle now |
+| `node scripts/autopilot.js plan 2026-11-23` | Preview a week's plan (nothing saved) |
+| `node scripts/autopilot.js build 2026-11-23-ie-mon` | Build one slot now |
 
-## Choosing categories and themes
+**As a studio, by hand.** `start.cmd` on Windows opens the app at `http://localhost:5317`. Feeds
+shows each Page as its Instagram grid before the posts exist; the studio shows a post inside real
+Facebook and Instagram frames, with every check that must pass before the approval stamp.
 
-**Settings → Rotation** lists, per Page, every site category and theme with when it was last posted and when it is next planned. Switch off anything you don't want on that Page; reorder site categories to break ties. A theme is only offered on a Page where its site has at least 40 lots for it: run `node scripts/check-collections.js --write` now and then to refresh that list.
+<p align="center">
+  <img src="docs/assets/feeds.png" alt="Feeds: the United Kingdom Page's planned grid, what is up next and the rotation" width="100%">
+</p>
 
-## Known limits
+## Quick start
 
-- **Stock photos:** Carbarn's stock photo server mixes auction shots with its own yard photos. Barnstorm keeps only phone-camera sizes (auction shots are 1024×768 or 640×480). Yard photos aren't sorted, so a stock post's first picture can be an interior or a close-up. QA asks you to check it.
-- **Plates:** Barnstorm can't detect a readable number plate automatically. That's what the Plates checked tick is for.
-- **Odometer:** the sites sometimes show 1,000 km as a placeholder on older cars. QA flags those.
-- **Engagement:** results such as reach and likes are not read back from Meta yet. That needs connected Pages.
-- **Scheduling:** posts publish when you press the button. To schedule them, export the posting pack and use Meta Business Suite.
+Needs Node.js 22 or newer and Chrome or Chromium installed (or `CE_BROWSER` pointing at one).
 
-## For a developer
+```bash
+git clone https://github.com/JimmYCHUU/Barnstorm.git
+cd Barnstorm
+npm ci
+npm run fetch-models   # the plate detector, 7.8 MB, checksum-checked
+npm start              # http://localhost:5317
+```
 
-- Run `npm test` for 417 tests (including browser smoke tests of every screen, the planner simulations and the photo pipeline), using Node's built-in runner.
-- Run `node scripts/check-sources.js` for a live check of all five sites.
-- Run `node scripts/e2e.mjs <dataDir> <date> <topic> <market[:category]>…` to build against live data.
-- Run `npm run check-private` before every push, or enable the hook once with `git config core.hooksPath .githooks`. `data/` and every secret stay on this computer.
-- The engine spec and plan are in `docs/`, the build ledger is `docs/progress.md`, the changes are in `CHANGELOG.md`, and the interface design is in `DESIGN.md` and `PRODUCT.md`. See `CONTRIBUTING.md` and `SECURITY.md`.
+| Key | Needed for |
+|---|---|
+| `GEMINI_API_KEY` | Photo inspection, plate checks, sharpening and the Instagram fill. The autopilot holds posts with lot cards without it |
+| `ANTHROPIC_API_KEY` | Optional: Claude-written caption candidates, which pass the same checks |
+
+On a server the keys live in `/etc/barnstorm.env` (see `deploy/barnstorm.env.example`); on a PC,
+in the app's Settings, saved outside the project folder.
+
+## Tests
+
+```bash
+npm test
+```
+
+448 tests on Node's built-in runner: browser smoke tests of every screen, the planner's
+simulations, the photo pipeline, the caption gates, the autopilot's job states and cycle, the
+recovery ladder, and the hand-off schema. Network services are stubbed, so the suite needs no keys.
+
+`npm run check-private` checks every file git would publish for the data folder, secrets files and
+token-shaped text. The pre-push hook (`git config core.hooksPath .githooks`, once) runs it and the
+tests, and stops the push if either fails.
+
+## Project layout
+
+```
+barnstorm/
+├── server.js                    the web app and its API
+├── lib/
+│   ├── autopilot/               the minute loop: cycle, scheduler, durable jobs, autobuild, budget meter
+│   ├── autoplan.js · planner.js the weekly constraint optimiser, and the manual planner
+│   ├── pick.js · topics/        choosing lots; live lots, lot spotlight, stock car, how it works, market fact
+│   ├── vision/                  photo quality, view, plates (YOLOv9 + Gemini), redaction, the photo pipeline
+│   ├── text/                    caption engine, hooks, case rules, word rules
+│   ├── render.js · chrome.js    HTML templates drawn by Chrome over the DevTools protocol
+│   ├── qa.js · autoqa.js        the gates, and the automatic approval decision
+│   ├── handoff/                 outbox packages, manifest, schema validation, inbox
+│   ├── learning/                observations and the bounded model
+│   ├── providers/               Gemini and Claude, plain fetch, no SDK
+│   └── sources/carbarn.js       the live site data
+├── templates/                   lot card and info card, HTML and CSS
+├── ui/                          the studio: Feeds, Plan, Posts, Publish, Learn, Settings
+├── config/                      markets, schedule, strategy, taxonomy, quality, privacy, hand-off
+├── scripts/                     autopilot CLI, model download, live source checks, private-data check
+├── deploy/                      systemd unit and environment example
+├── docs/                        the manual, PRD, architecture, QA, privacy, schemas, a sample package
+└── test/                        448 tests
+```
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [The manual](docs/MANUAL.md) | Running Barnstorm day to day, on a server or by hand |
+| [PRD](docs/PRD.md) | Who it is for and what it must do |
+| [Automation architecture](docs/AUTOMATION_ARCHITECTURE.md) | Components, time model, job model, the cycle, building a slot |
+| [Automated QA](docs/AUTOMATED_QA.md) | Every gate and the approval decision |
+| [Image quality and privacy](docs/IMAGE_QUALITY_AND_PRIVACY.md) | The photo pipeline, plate detection and redaction |
+| [Caption intelligence](docs/CAPTION_INTELLIGENCE.md) | How captions are written, checked and chosen |
+| [Content rotation](docs/CONTENT_ROTATION_STRATEGY.md) | The planner's rules |
+| [Learning strategy](docs/LEARNING_STRATEGY.md) | What it learns from engagement, and the limits |
+| [Publisher integration](docs/PUBLISHER_INTEGRATION.md) | The hand-off contract for the publishing system |
+| [TDD strategy](docs/TDD_STRATEGY.md) | How it is tested |
+| [DESIGN.md](DESIGN.md) · [PRODUCT.md](PRODUCT.md) | The interface design |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
+
+## Status
+
+Version 2.0 (10 November 2026) plans, builds, checks and hands off posts on its own; 1.0
+(2 November 2026) was the studio, with a person stamping every post. Both modes are in use. Known
+limits:
+
+- Carbarn's stock photo server mixes auction shots with its own yard photos, so a stock post's
+  first picture can be an interior. QA asks for a look.
+- The sites sometimes show 1,000 km as a placeholder on older cars. QA flags those.
+- Engagement comes back only through the publisher's inbox; Barnstorm does not read Meta itself.
 
 ## Licence
 
-All rights reserved. See [LICENSE](LICENSE). The Carbarn name and mark belong to the business they refer to. The fonts in `assets/fonts` keep their own licence: see [assets/fonts/LICENSE.md](assets/fonts/LICENSE.md).
+All rights reserved. The code is published to be read and referred to; see [LICENSE](LICENSE).
+The Carbarn name and mark belong to the business they refer to. The fonts in `assets/fonts` keep
+their own licence: see [assets/fonts/LICENSE.md](assets/fonts/LICENSE.md).

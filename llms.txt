@@ -97,7 +97,8 @@ Upload-Post answers 202 with a `job_id`: ack `scheduled` with `remote_id` = `job
 
 ## Optional
 
-- [README](README.md): running Barnstorm (`node scripts/autopilot.js daemon`, Docker, systemd), keys and commands.
+- [README](README.md): what Barnstorm is, how a post is made, quick start.
+- [Manual](docs/MANUAL.md): running Barnstorm (`node scripts/autopilot.js daemon`, Docker, systemd), keys and commands.
 - [Automation architecture](docs/AUTOMATION_ARCHITECTURE.md): the autopilot cycle, job model, time model and deployment.
 - [Automated QA](docs/AUTOMATED_QA.md): every gate, auto-approval, the recovery ladder and retraction before posting.
 - [Image quality and privacy](docs/IMAGE_QUALITY_AND_PRIVACY.md): photo scoring, plate redaction, rights and authenticity.
