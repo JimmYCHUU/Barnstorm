@@ -52,6 +52,19 @@ test('jobs: a failure is retried after backoff, then given up after maxAttempts'
   assert.equal(S.getJob('build:d').status, 'gave-up');
 });
 
+test('jobs: a held job is claimed again after retryMin, and holding never uses up its attempts', () => {
+  const opts = { kind: 'build', maxAttempts: 3 };
+  S.claimJob('build:h', { ...opts, now: T0 });
+  for (let k = 0; k < 5; k++) {
+    const t = k * 31;
+    S.finishJob('build:h', { status: 'held', result: { postId: 'p' }, retryMin: 30, now: at(t + 1) });
+    assert.equal(S.getJob('build:h').status, 'held');
+    assert.equal(S.claimJob('build:h', { ...opts, now: at(t + 20) }), null, 'waits');
+    assert.equal(S.claimJob('build:h', { ...opts, now: at(t + 31) })?.attempts, 1);
+  }
+  assert.equal(S.getJob('build:h').holds, 5);
+});
+
 test('jobs: listJobs filters by kind and status', () => {
   S.claimJob('plan:2026-11-16', { kind: 'plan', now: T0 });
   S.finishJob('plan:2026-11-16', { status: 'done', now: at(1) });

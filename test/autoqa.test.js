@@ -17,7 +17,7 @@ function post(over = {}) {
   return {
     id: 'p', market: 'ie', topic: 'live-lots', plannedFor: '2026-11-16', status: 'draft', version: 1, design: DESIGN, claims: ['hybrid'],
     params: { category: 'hybrid' },
-    cards: [0, 1, 2, 3].map((i) => ({ kind: 'lot', template: 'lot-card', photo: photo(i), platesChecked: true, render: { side: 'right', overflow: [], igOverflow: [] },
+    cards: [0, 1, 2, 3].map((i) => ({ kind: 'lot', template: 'lot-card', photo: photo(i), platesChecked: true, render: { side: 'right', overflow: [], igOverflow: [], igHall: true },
       facts: { id: `L${i}`, auctionDate: '2026-11-18', url: `https://www.carbarn.ie/live-auction/x/x/x/L${i}` } })),
     caption: { a: 'A', b: 'B', chosen: 'a', selection: { candidateId: 'efficiency-1', valid: true, score: 0.8 },
       platforms: { facebook: 'Hybrids 👉 carbarn.ie/live-auction/hybrid', instagram: 'Hybrids 👉 carbarn.ie/live-auction/hybrid' } },
@@ -115,13 +115,37 @@ test('autoqa: too few cards or an outdated card design fail', async () => {
   assert.deepEqual(failed(await autoQA(post({ design: DESIGN - 1 }), ctx())), ['design']);
 });
 
-test('autoqa: navy bands on Instagram are reported with the reason, never blocking; a drawn hall on every card passes', async () => {
-  const navy = await autoQA(post({ flags: [{ id: 'hall-off', severity: 'info', message: 'The Instagram pictures have navy bands, not a hall drawn by Gemini, because there is no Gemini key on this machine.' }] }), ctx());
-  const c = navy.checks.find((x) => x.id === 'instagram-hall');
-  assert.equal(c.result, 'warn');
-  assert.match(c.message, /^Instagram card 1, 2, 3, 4 have navy bands, not a hall drawn by Gemini\. .*no Gemini key on this machine/);
-  assert.equal(navy.passed, true, 'a warning never blocks the post');
-  const drawn = post();
-  drawn.cards.forEach((card) => (card.render.igHall = true));
-  assert.equal((await autoQA(drawn, ctx())).checks.find((x) => x.id === 'instagram-hall').result, 'pass');
+// Jim, 11 Nov 2026: a post with navy bands on Instagram is held, never handed off.
+const hallCheck = (r) => r.checks.find((x) => x.id === 'instagram-hall');
+const navy = (p, cards = [0, 1, 2, 3]) => { cards.forEach((i) => delete p.cards[i].render.igHall); return p; };
+
+test('autoqa: with Gemini off, navy bands on Instagram hold the post with the reason: not passed, and nothing failed', async () => {
+  const r = await autoQA(navy(post({ flags: [{ id: 'hall-off', severity: 'info', message: 'The Instagram pictures have navy bands, not a hall drawn by Gemini, because there is no Gemini key on this machine.' }] })), ctx());
+  assert.equal(hallCheck(r).result, 'hold');
+  assert.match(hallCheck(r).message, /^Instagram card 1, 2, 3, 4 have navy bands, not a hall drawn by Gemini, so the post is held and tried again later\. .*no Gemini key on this machine/);
+  assert.equal(r.held, true);
+  assert.equal(r.passed, false, 'never handed off with navy bands');
+  assert.deepEqual(failed(r), [], 'it waits; it is not set aside');
+});
+
+test('autoqa: a hall Gemini could not draw this time (a rate limit) holds the post too', async () => {
+  const r = await autoQA(navy(post({ flags: [{ id: 'hall-failed', severity: 'warn', card: 1, message: 'Gemini could not draw the hall around card 2 for Instagram (it has navy bands instead). Over the rate limit.' }] }), [1]), ctx());
+  assert.equal(hallCheck(r).result, 'hold');
+  assert.match(hallCheck(r).message, /^Instagram card 2 has navy bands.*held.*Over the rate limit\./);
+  assert.equal(r.held, true);
+});
+
+test('autoqa: a photo whose hall was refused can never have one, so the post fails (another option is tried) instead of waiting', async () => {
+  const r = await autoQA(navy(post({ flags: [{ id: 'hall-skipped', severity: 'info', card: 2, message: 'Card 3 has navy bands on Instagram: Gemini moved or changed the photo (difference 20.1).' }] }), [2]), ctx());
+  assert.deepEqual(failed(r), ['instagram-hall']);
+  assert.match(hallCheck(r).message, /card 3.*Gemini moved or changed the photo/);
+  assert.equal(r.held, false);
+  assert.equal(r.passed, false);
+});
+
+test('autoqa: a hall drawn by Gemini on every Instagram card passes', async () => {
+  const r = await autoQA(post(), ctx());
+  assert.equal(hallCheck(r).result, 'pass');
+  assert.equal(r.held, false);
+  assert.equal(r.passed, true);
 });

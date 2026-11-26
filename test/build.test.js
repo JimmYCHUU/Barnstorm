@@ -243,6 +243,30 @@ test('hall: with a Gemini key every lot card asks once for its Instagram hall, a
   assert.ok(!next.flags.some((f) => f.id === 'hall-failed'), 'and its note goes once Gemini manages');
 }));
 
+test('hall: redrawHalls asks Gemini again only for the cards with navy bands and draws just those, as a new version', () => withGeminiKey(async () => {
+  const { redrawHalls } = await import('../lib/build.js');
+  const d = deps(), asked = [];
+  d.extendPhoto = async (card) => { asked.push(card.facts.id); if (asked.length === 2) throw new Error('Over the rate limit.'); return { file: 'h.png' }; };
+  const built = await buildPost({ market: 'uk', topic: 'live-lots', params: { category: 'kei-cars' }, plannedFor: '2026-11-02' }, d);
+  const navy = built.flags.find((f) => f.id === 'hall-failed').card;
+  built.cards.forEach((c, i) => { if (i !== navy) c.render.igHall = true; });   // Gemini drew every other card's hall
+  asked.length = 0; d.renders.length = 0;
+  const failing = { ...d, extendPhoto: async () => { throw new Error('Still over the rate limit.'); } };
+  const still = await redrawHalls(built, failing);
+  assert.equal(still.version, built.version, 'Gemini drew nothing: nothing is drawn again, no new version');
+  assert.equal(d.renders.length, 0);
+  assert.match(still.flags.find((f) => f.id === 'hall-failed').message, /Still over the rate limit/, 'the newest reason');
+  d.renderCard = async (spec, out) => { d.renders.push(out); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, 'png'); return { overflow: [], photo: { w: 1024, h: 768 }, hall: true }; };
+  const post = await redrawHalls(built, d);
+  assert.deepEqual(asked, [built.cards[navy].facts.id]);
+  assert.equal(d.renders.length, 2, 'that card, for Facebook and Instagram');
+  assert.equal(post.version, built.version + 1);
+  assert.ok(post.cards.every((c) => c.render.igHall));
+  assert.ok(!post.flags.some((f) => f.id === 'hall-failed'));
+  assert.equal(store.getPost(post.id).version, post.version, 'saved');
+  assert.equal((await redrawHalls(post, d)).version, post.version, 'nothing missing: nothing drawn');
+}));
+
 test('hall: without a Gemini key nothing is asked', async () => {
   const d = deps();
   let asked = 0;

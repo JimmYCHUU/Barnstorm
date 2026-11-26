@@ -16,9 +16,16 @@ and versions follow `MAJOR.MINOR.PATCH`.
   they use to integrate Barnstorm, with links to the full guide, the schemas and the sample package.
 
 ### Changed
+- **The autopilot holds a post with navy bands on Instagram.** It is never handed off with them. When Gemini is off (no
+  `GEMINI_API_KEY`) or could not draw a hall this time, the post waits as a draft (`instagram-hall` says `hold`, the
+  slot's note says `Held: …`, the job is `held`), and every 30 minutes (`holdRetryMinutes`) Gemini is asked again for the
+  missing halls only. Cards that got one are drawn again; when every hall is drawn the post goes through the gates and is
+  handed off. Holding never uses up a retry. If the build window closes first, the slot is skipped and the post set aside.
+  A photo whose hall was refused fails the post instead, and the slot's next option is tried. (Jim, 11 Nov 2026: "should
+  hold".)
 - **Navy bands on Instagram are never silent.** When Gemini does not draw the hall (no `GEMINI_API_KEY` on the machine,
-  a refusal, an auction label), the post says so with the fix, every package carries an `instagram-hall` check (`warn`,
-  never blocking) naming the cards and the reason, `node scripts/autopilot.js status` reports it, and the autopilot warns
+  a refusal, an auction label), the post says so with the fix, every post gets an `instagram-hall` check naming the cards and
+  the reason, `node scripts/autopilot.js status` reports it, and the autopilot warns
   when it starts. The server's key lives in `/etc/barnstorm.env`, not in a PC's Settings. (Jim, 11 Nov 2026: "why the
   instagram posts are not following content aware fill, why it's following the dark background".)
 - **Facebook shows the whole car too.** The square card no longer zooms the photo in to fill its 1080x900 area (which

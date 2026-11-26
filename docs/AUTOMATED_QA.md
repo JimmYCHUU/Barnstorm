@@ -21,7 +21,7 @@ Barnstorm itself never publishes in autonomous mode.
 
 ## 2. `autoQA` gates
 
-Each gate records `pass`/`fail` with a plain message; none may fail. `instagram-hall` is the one report that can say `warn`, which never blocks.
+Each gate records `pass`/`fail` with a plain message; none may fail. `instagram-hall` is the one gate that can also say `hold`: the post is neither handed off nor set aside, but waits (section 4).
 
 | Gate | Passes when |
 |---|---|
@@ -38,7 +38,7 @@ Each gate records `pass`/`fail` with a plain message; none may fail. `instagram-
 | `design` | drawn with the current card design (`DESIGN` 13), whose Instagram layout keeps text clear of the 4:5 trim |
 | `links` | every Carbarn link in the captions answers |
 | `auction-timing` | `publish_at` is at least 3 h before 09:00 Japan time on the first lot's auction day |
-| `instagram-hall` | (lot cards) `pass` when Gemini drew the hall around every Instagram picture; otherwise `warn`, naming the cards with navy bands and why (no `GEMINI_API_KEY` on the machine, a refusal, an auction label) |
+| `instagram-hall` | (lot cards) `pass` when Gemini drew the hall around every Instagram picture. Navy bands are never handed off (Jim, 11 Nov 2026: "should hold"): `hold` when Gemini is off (no `GEMINI_API_KEY` on the machine) or could not draw it this time (billing, a rate limit); `fail` when a card's photo was refused (Gemini moved the photo or left the bands empty, or an auction label at its top edge), since a refusal is remembered and waiting cannot help. The message names the cards and the reason |
 
 ### Classic warnings without a person
 
@@ -68,6 +68,7 @@ stays available: editing an auto-approved post sends it back to draft like any o
 | Nothing safe | an information post (market fact, Carbarn's own photo) if `infoFallback` | 1 |
 | Still nothing | the slot is **skipped**; its note lists every attempt and reason | — |
 | Site down, render crash, any exception | the job fails and is retried after 15, then 60 minutes | 3 attempts, then `gave-up` |
+| Navy bands on Instagram (`instagram-hall` says `hold`) | the post waits as a draft (the slot's note says `Held: …`, the job is `held`); every `holdRetryMinutes` (30) Gemini is asked again for the missing halls only, and only cards that got one are drawn again; once every hall is drawn the post goes through the gates and is handed off. Holding never uses up an attempt | until the build window closes (4 h before posting): then the slot is skipped and the post set aside, never posted with navy bands |
 | Process killed mid-build | the job's lease runs out (20 min); it is retried | same 3 attempts |
 | Build window closed (server was down) | recorded as missed; never built late | — |
 | Gemini budget spent | the slot stops at once and is skipped | 60 calls a slot, 500 a day |

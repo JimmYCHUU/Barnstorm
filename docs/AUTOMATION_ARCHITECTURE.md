@@ -64,7 +64,7 @@ durable job, and records the outcome. The studio and every manual tool keep work
 | `revalidate` | `revalidate:<slotId>:<revision>` | once per package revision, near `publish_at` |
 | `ingest` | `ingest:<yyyy-mm-dd-hh>` | hourly: acks and metrics from the inbox |
 
-A job is `pending → running → done | skipped | failed`. `running` carries a lease (`leaseUntil`, default 20 min); an expired
+A job is `pending → running → done | skipped | failed | held`. `held` (a post waiting for Gemini to draw its Instagram halls) is tried again after `holdRetryMinutes` (30), as often as needed until the build window closes, and never uses up an attempt. `running` carries a lease (`leaseUntil`, default 20 min); an expired
 lease means the process died, and the job is retried. `attempts` is capped (`maxAttempts`, default 3) with backoff
 (15 min, 60 min); `failed` after that, with the last error. `done` and `skipped` are terminal: a restart never repeats them,
 and the handoff package carries the same idempotency key, so even a repeated build writes the same package revision.

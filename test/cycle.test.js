@@ -15,7 +15,7 @@ const planOf = (week) => readJson(path.join(process.env.CE_DATA, 'plans', `${wee
 const slot = (id, market, date, topic = 'live-lots', category = 'suv') => ({ id, market, date, topic, params: { category }, claims: [] });
 
 function deps(over = {}) {
-  const log = { plans: [], builds: [], outcomes: [], retracted: [] };
+  const log = { plans: [], builds: [], outcomes: [], retracted: [], setAside: [] };
   return {
     log,
     planWeek: async ({ weekStart }) => { log.plans.push(weekStart); return { slots: [slot(`${weekStart}-ie-mon`, 'ie', weekStart), slot(`${weekStart}-ie-wed`, 'ie', weekStart.replace(/\d\d$/, (d) => String(+d + 2).padStart(2, '0')))], explanation: {}, infeasible: [] }; },
@@ -25,6 +25,7 @@ function deps(over = {}) {
     retract: async (id, reason) => log.retracted.push([id, reason]),
     ingest: async () => ({ acks: 0, metrics: 0 }),
     recordOutcome: (o) => log.outcomes.push(o),
+    setAside: async (id, reason) => log.setAside.push([id, reason]),
     ...over,
   };
 }
@@ -83,6 +84,52 @@ test('cycle: a skipped slot says why; a missed window is recorded, never built l
   assert.match(plan.slots[1].note, /window closed/);
   assert.deepEqual(r.missed, ['2026-11-16-uk-mon']);
   assert.equal(d.log.outcomes[0].outcome, 'skipped');
+});
+
+// Jim, 11 Nov 2026: a post with navy bands on Instagram is held until Gemini draws the hall.
+const HOLD = 'live-lots suv: Instagram card 1 has navy bands, not a hall drawn by Gemini, so the post is held and tried again later. Over the rate limit.';
+const wedPlan = (over = {}) => {
+  fs.mkdirSync(path.join(process.env.CE_DATA, 'plans'), { recursive: true });
+  fs.writeFileSync(path.join(process.env.CE_DATA, 'plans', '2026-11-16.json'), JSON.stringify({ weekStart: '2026-11-16', slots: [{ ...slot('2026-11-16-ie-wed', 'ie', '2026-11-18'), status: 'accepted', ...over }] }));
+};
+const noPlan = async () => ({ slots: [], explanation: {}, infeasible: [] });
+
+test('cycle: a held slot is tried again every holdRetryMinutes until Gemini draws the hall; holding never uses up its attempts', async () => {
+  assert.equal(autopilotConfig().holdRetryMinutes, 30);
+  wedPlan();   // window: Tue 13:00 to Wed 15:00 UTC
+  const seen = [];
+  const d = deps({ planWeek: noPlan, buildSlot: async (s) => {
+    seen.push(s.heldPostId || null);
+    return seen.length < 5 ? { status: 'held', postId: 'post-held', attempts: [{}], reasons: [HOLD] } : { status: 'done', postId: 'post-held', attempts: [{}] };
+  } });
+  const r = await runCycle({ now: new Date('2026-11-17T13:30:00Z'), deps: d });
+  assert.deepEqual(r.held, [{ slotId: '2026-11-16-ie-wed', postId: 'post-held', reasons: [HOLD] }]);
+  let s = planOf('2026-11-16').slots[0];
+  assert.equal(s.status, 'accepted', 'still open');
+  assert.equal(s.heldPostId, 'post-held');
+  assert.match(s.note, /^Held: .*navy bands.*Over the rate limit/);
+  await runCycle({ now: new Date('2026-11-17T13:50:00Z'), deps: d });
+  assert.equal(seen.length, 1, 'waits half an hour');
+  for (const t of ['14:01', '14:32', '15:03', '15:34']) await runCycle({ now: new Date(`2026-11-17T${t}:00Z`), deps: d });
+  assert.deepEqual(seen, [null, 'post-held', 'post-held', 'post-held', 'post-held'], 'five tries, more than maxAttempts');
+  s = planOf('2026-11-16').slots[0];
+  assert.deepEqual([s.status, s.postId, s.heldPostId], ['built', 'post-held', undefined]);
+  assert.deepEqual(d.log.outcomes.map((o) => o.outcome), ['ready'], 'only the final outcome is recorded');
+});
+
+test('cycle: a slot still held when its build window closes is skipped, never posted with navy bands, and its post is set aside', async () => {
+  wedPlan();
+  const d = deps({ planWeek: noPlan, buildSlot: async () => ({ status: 'held', postId: 'post-held', attempts: [{}], reasons: [HOLD] }) });
+  await runCycle({ now: new Date('2026-11-18T14:40:00Z'), deps: d });
+  const r = await runCycle({ now: new Date('2026-11-18T15:05:00Z'), deps: d });
+  const s = planOf('2026-11-16').slots[0];
+  assert.equal(s.status, 'skipped');
+  assert.match(s.note, /^Not posted: its Instagram pictures still had navy bands when the build window closed at 2026-11-18T15:00:00\.000Z.*Over the rate limit/);
+  assert.deepEqual(d.log.setAside.map((x) => x[0]), ['post-held']);
+  assert.match(d.log.setAside[0][1], /navy bands/);
+  assert.deepEqual(r.skipped.map((x) => x.slotId), ['2026-11-16-ie-wed']);
+  assert.equal(d.log.outcomes.at(-1).outcome, 'skipped');
+  assert.equal(readJson(path.join(process.env.CE_DATA, 'autopilot', 'jobs.json'), {}).jobs['build:2026-11-16-ie-wed'].status, 'skipped');
 });
 
 test('cycle: an exception is retried on a later cycle after backoff', async () => {

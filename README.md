@@ -23,7 +23,7 @@ itself: the publisher (another developer's system, on Upload-Post) does.
 | | |
 |---|---|
 | Run it | `node scripts/autopilot.js daemon` (the autopilot plus this web UI), or Docker: see `Dockerfile`, or systemd: `deploy/barnstorm.service` |
-| Keys | `GEMINI_API_KEY` in the environment (photo inspection, plate checks, sharpening, the Instagram hall). `ANTHROPIC_API_KEY` is optional. See `deploy/barnstorm.env.example`. |
+| Keys | `GEMINI_API_KEY` in the environment (photo inspection, plate checks, sharpening, the Instagram hall). Without it, posts with lot cards are held, not handed off. `ANTHROPIC_API_KEY` is optional. See `deploy/barnstorm.env.example`. |
 | First time | `npm ci --omit=dev && npm run fetch-models` (the plate detector, 7.8 MB, checksum-checked); on Linux install Chromium (`apt install chromium`) or set `CE_BROWSER` |
 | What it made | `node scripts/autopilot.js status`; the Plan and Posts screens; packages in `data/outbox/posts/<post id>/` |
 | One cycle now | `node scripts/autopilot.js run-once` |
@@ -31,6 +31,11 @@ itself: the publisher (another developer's system, on Upload-Post) does.
 | Build a slot now | `node scripts/autopilot.js build 2026-11-23-ie-mon` |
 | Publisher guide | [docs/PUBLISHER_INTEGRATION.md](docs/PUBLISHER_INTEGRATION.md), schemas in `docs/schemas/`, a sample package in `docs/samples/handoff/` |
 | For AI tools | [llms.txt](llms.txt): the handoff contract in one file, for the publishing system's developers and their assistants |
+
+Navy bands on Instagram are never handed off. A post whose Instagram pictures have no hall drawn by Gemini (no key on the
+server, or Gemini failing for now) is **held**: it waits as a draft, Gemini is asked again every 30 minutes, and it goes
+out once every hall is drawn. If its build window closes first (4 hours before posting), the slot is skipped. A photo
+whose hall Gemini refused is set aside and the next option tried. (Jim, 11 Nov 2026.)
 
 What it does on its own, and the documents that explain each part:
 

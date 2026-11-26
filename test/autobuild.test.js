@@ -84,6 +84,62 @@ test('autobuild: a handoff that fails for another reason (a full disk) sets the 
   assert.equal(d.log.statuses[0][1], 'rejected');
 });
 
+// Jim, 11 Nov 2026: a post with navy bands on Instagram is held until Gemini draws the hall, never posted with them.
+const holdQA = async () => ({ passed: false, held: true, checks: [{ id: 'instagram-hall', result: 'hold',
+  message: 'Instagram card 1 has navy bands, not a hall drawn by Gemini, so the post is held and tried again later. Over the rate limit.' }] });
+const heldPost = () => fakePost({ topic: 'live-lots', params: { category: 'suv' }, plannedFor: slot.date });
+
+test('autobuild: a post with navy bands on Instagram is held: kept as a draft, never approved or handed off, no other option tried', async () => {
+  const d = deps({ autoQA: holdQA });
+  const r = await buildSlot(slot, d);
+  assert.equal(r.status, 'held');
+  assert.equal(r.postId, 'p-live-lots-suv');
+  assert.match(r.reasons[0], /navy bands.*Over the rate limit/);
+  assert.equal(r.attempts.at(-1).outcome, 'held');
+  assert.deepEqual(d.log.built, ['live-lots:suv']);
+  assert.deepEqual(d.log.statuses, [], 'not set aside');
+  assert.equal(d.log.packages.length, 0);
+  assert.ok(!d.log.saved.some((p) => p.status === 'approved'));
+});
+
+test('autobuild: a held post is tried first next time; once Gemini draws its halls it is handed off, and nothing new is built', async () => {
+  const held = heldPost(), redrawn = [];
+  const d = deps({
+    entries: [{ id: held.id, postId: held.id, market: 'ie', date: slot.date, claims: ['suv-4wd'] }],   // its own claims never block it
+    getPost: (id) => (id === held.id ? held : null),
+    redrawHalls: async (p) => { redrawn.push(p.id); return { ...p, version: 2 }; },
+  });
+  const r = await buildSlot({ ...slot, heldPostId: held.id }, d);
+  assert.equal(r.status, 'done');
+  assert.equal(r.postId, held.id);
+  assert.deepEqual(redrawn, [held.id]);
+  assert.deepEqual(d.log.built, [], 'the held post is finished, not built again');
+  assert.equal(d.log.saved[0].status, 'approved');
+  assert.equal(d.log.packages[0].post.version, 2);
+});
+
+test('autobuild: a held post that still has navy bands stays held', async () => {
+  const held = heldPost();
+  const d = deps({ getPost: () => held, redrawHalls: async (p) => p, autoQA: holdQA });
+  const r = await buildSlot({ ...slot, heldPostId: held.id }, d);
+  assert.equal(r.status, 'held');
+  assert.equal(r.postId, held.id);
+  assert.deepEqual(d.log.built, []);
+  assert.equal(d.log.packages.length, 0);
+});
+
+test('autobuild: a held post that fails another check is set aside, and the slot is built afresh', async () => {
+  const held = heldPost();
+  let n = 0;
+  const d = deps({ getPost: () => held, redrawHalls: async (p) => p,
+    autoQA: async () => (n++ === 0 ? { passed: false, checks: [{ id: 'facts', result: 'fail', message: 'lot L1 is no longer listed' }] } : { passed: true, checks: [] }) });
+  const r = await buildSlot({ ...slot, heldPostId: held.id }, d);
+  assert.equal(r.status, 'done');
+  assert.deepEqual(d.log.statuses[0].slice(0, 2), [held.id, 'rejected']);
+  assert.match(d.log.statuses[0][2], /no longer listed/);
+  assert.deepEqual(d.log.built, ['live-lots:suv']);
+});
+
 test('autobuild: a failed option is set aside with its reason and the next option is tried', async () => {
   let n = 0;
   const d = deps({ autoQA: async () => (n++ === 0 ? { passed: false, checks: [{ id: 'privacy', result: 'fail', message: 'Plates not verified on card 2' }] } : { passed: true, checks: [] }) });
